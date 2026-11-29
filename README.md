@@ -41,6 +41,7 @@ pse/
     to_grayscale.py  Escala de Cinza
     display.py       Exibir (cinza ou RGB)
     save_png.py      Salvar PNG (cinza ou RGB)
+    convolucao.py    Convolução (máscara editável, máscaras conhecidas e mediana)
   api/       backend FastAPI: rotas, validação, workspace (grafo persistente), upload
 frontend/    React + Vite + React Flow + zustand
   src/
@@ -89,10 +90,11 @@ Regra do TP: nada de métodos prontos (OpenCV, `scipy.ndimage`, `PIL.ImageFilter
 Pillow só para ler/gravar PNG.
 
 Tipos de parâmetro: `int`, `float` (sliders), `choice` (select, com `choices=(...)`),
-`bool`, `text`, `dir` (texto), `file_open` (envio de PNG), `file_save` e
+`bool`, `text`, `dir` (texto), `file_open` (envio de PNG), `file_save`,
+`kernel` (matriz de pesos quadrada e ímpar, até 9×9, editada numa grade) e
 `action` (botão: ao clicar, `execute` roda uma vez com `params[nome] = True`).
 `execute` pode devolver `"_status": "mensagem"` para mostrar um aviso verde no nó.
-Para algo especial, como a matriz de pesos da convolução, crie um tipo novo:
+Para algo especial, crie um tipo novo:
 veja [Estendendo os cards](DEVELOPMENT.md#estendendo-os-cards).
 
 ## Comportamento
@@ -111,7 +113,7 @@ veja [Estendendo os cards](DEVELOPMENT.md#estendendo-os-cards).
 
 - [x] Leitura PNG, conversão para cinza (nós separados), Exibição, Gravação
 - [ ] Processamento pontual (brilho/contraste)
-- [ ] Convolução com máscara parametrizável + máscaras conhecidas (média, mediana, Laplaciano)
+- [x] Convolução com máscara parametrizável + máscaras conhecidas (média, mediana, Laplaciano)
 - [ ] Segmentação
 - [ ] Diferença entre imagens
 - [ ] Operação morfológica (operação + elemento estruturante)

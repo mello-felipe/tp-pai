@@ -62,7 +62,7 @@ canvas.
 |---|---|
 | **Brilho e Contraste** | g = c·(f − 128) + 128 + b. **Brilho** b (−255 a 255) e **Contraste** c (0 a 3). |
 | **Complemento** | Negativo: g = 255 − f. |
-| **Convolução** | **Operação:** Convolução ou Mediana. **Máscara:** tamanho (3×3 a 9×9), **Preencher com…** (Média, Gaussiana, Laplaciano, Sobel, Nitidez, Identidade) e pesos editáveis um a um. **Dividir pela soma dos pesos** (ignorado quando a soma é 0). **Borda:** Replicar ou Zero. **Saída:** Limitar 0–255, Valor absoluto (bordas) ou Normalizar mín–máx. A Mediana usa só o tamanho da máscara. |
+| **Convolução** | **Operação:** Convolução (a máscara é girada 180°) ou Mediana. **Máscara:** tamanho (3×3 a 9×9), **Preencher com…** (Média, Gaussiana, Laplaciano, Sobel, Nitidez, Identidade) e pesos editáveis um a um. **Dividir pela soma dos pesos** (ignorado quando a soma é 0). **Borda:** Zero (padrão; escurece a beirada) ou Replicar (repete o pixel da beirada). **Saída:** Limitar 0–255, Valor absoluto (bordas) ou Normalizar mín–máx. A Mediana usa só o tamanho da máscara. |
 | **Limiarização** | Segmentação: tom maior que o limiar vira branco (objeto), o resto preto. **Método:** Otsu (automático) ou Manual (**Limiar** 0–255). **Inverter** para objeto escuro. Mostra o limiar usado. |
 | **Morfologia** | **Operação:** Erosão, Dilatação, Abertura (remove pontos soltos) ou Fechamento (fecha buracos). **Elemento:** Quadrado, Cruz ou Disco. **Tamanho:** 3×3 a 9×9. Use em imagem binária (depois da Limiarização) ou em tons de cinza. |
 | **Diferença** | Entradas A e B, do mesmo tamanho. **Modo:** Absoluta \|A − B\| ou Com sinal (cinza = iguais). Mostra **MSE** e **PSNR**. |
