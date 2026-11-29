@@ -29,7 +29,9 @@ class Param:
       "text"                 campo de texto
       "dir"                  campo de texto + botão para escolher pasta
       "file_open" | "file_save"  botão que abre o seletor de arquivo
-      "action"               botão: ao clicar, execute() roda uma vez com
+      "kernel"               matriz de pesos quadrada, de lado ímpar (até 9x9), editada
+                             numa grade; default = tupla de tuplas; min/max limitam cada peso
+      "action"              botão: ao clicar, execute() roda uma vez com
                              params[name] = True (nas execuções normais é False)
     """
     name: str

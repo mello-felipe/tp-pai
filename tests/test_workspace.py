@@ -13,7 +13,11 @@ SOURCE = NodeType("source", NodeSpec(
     lambda i, p: {"img": np.full((2, 3), p["v"], np.uint8), "_status": "ok" if p["go"] else ""})
 INVERT = NodeType("invert", NodeSpec(title="Inv", category="t", inputs=("img",), outputs=("img",), preview="img"),
                   lambda i, p: {"img": 255 - i["img"]})
-TYPES = {t.key: t for t in (SOURCE, INVERT)}
+MASK = NodeType("mask", NodeSpec(
+    title="Máscara", category="t",
+    params=(Param("k", "K", "kernel", ((0, 0, 0), (0, 1, 0), (0, 0, 0)), -10, 10),)),
+    lambda i, p: {})
+TYPES = {t.key: t for t in (SOURCE, INVERT, MASK)}
 
 
 def wf(nodes, links=()):
@@ -79,6 +83,29 @@ def test_values_are_validated(ws):
 def test_invalid_values_raise(ws, values):
     with pytest.raises(WorkflowError):
         ws.sync(wf([("s", "source", values)]))
+
+
+def test_kernel_weights_are_clamped_and_default_is_kept(ws):
+    ws.sync(wf([("m", "mask", {"k": [[1, -50, 2.5], [0, 99, 0], [3, 4, 5]]})]))
+    assert ws.graph.nodes["m"].values["k"] == [[1, -10, 2.5], [0, 10, 0], [3, 4, 5]]
+    ws.sync(wf([("m", "mask", {})]))
+    assert ws.graph.nodes["m"].values["k"] == ((0, 0, 0), (0, 1, 0), (0, 0, 0))
+
+
+@pytest.mark.parametrize("k", [
+    [[1, 2], [3, 4]],                              # lado par
+    [[1, 2, 3]],                                   # não quadrada
+    [[1, 1, 1], [1, 1], [1, 1, 1]],                # linha mais curta
+    [[0] * 11 for _ in range(11)],                 # maior que 9x9
+    [], "3x3", 5,                                  # não é matriz
+    [[1, 1, 1], [1, True, 1], [1, 1, 1]],          # booleano
+    [[1, 1, 1], [1, "a", 1], [1, 1, 1]],           # texto
+    [[1, 1, 1], [1, float("nan"), 1], [1, 1, 1]],  # não finito
+    [[1, 1, 1], [1, float("inf"), 1], [1, 1, 1]],
+])
+def test_invalid_kernels_raise(ws, k):
+    with pytest.raises(WorkflowError):
+        ws.sync(wf([("m", "mask", {"k": k})]))
 
 
 @pytest.mark.parametrize("nodes", [[("s", "nope", {})], [("s", "source", {}), ("s", "source", {})]])
