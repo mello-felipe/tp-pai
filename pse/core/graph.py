@@ -94,13 +94,38 @@ class Graph:
                         queue.append(l.dst)
         return order
 
+    def _inputs_for(self, nid: NodeId) -> dict:
+        """Entradas atuais do nó: as últimas saídas dos nós ligados (None se desligada)."""
+        inputs = {}
+        for port in self.nodes[nid].spec.inputs:
+            l = self.input_link(nid, port)
+            inputs[port] = self.nodes[l.src].last_outputs.get(l.src_port) if l else None
+        return inputs
+
     def evaluate(self) -> None:
         """Executa o fluxo inteiro, em ordem topológica. Resultados ficam em
         node.last_outputs; erros em node.error (e as saídas viram vazias)."""
         for nid in self.topological_order():
-            node = self.nodes[nid]
-            inputs = {}
-            for port in node.spec.inputs:
-                l = self.input_link(nid, port)
-                inputs[port] = self.nodes[l.src].last_outputs.get(l.src_port) if l else None
-            node.run(inputs)
+            self.nodes[nid].run(self._inputs_for(nid))
+
+    def run_node(self, nid: NodeId) -> None:
+        """Reexecuta só este nó (ignorando o cache). Antes, executa os nós a montante
+        que nunca rodaram; os que já rodaram são usados como estão."""
+        ancestors = {nid}
+        for n in reversed(self.topological_order()):
+            if n in ancestors:
+                ancestors.update(l.src for l in self.links if l.dst == n)
+        for n in self.topological_order():
+            if n in ancestors and n != nid and not self.nodes[n].ran:
+                self.nodes[n].run(self._inputs_for(n))
+        self.nodes[nid].run(self._inputs_for(nid), force=True)
+
+    def stale_nodes(self) -> set[NodeId]:
+        """Nós cujo resultado não vale mais: nunca rodaram, mudaram de parâmetro ou de
+        entrada, ou dependem de um nó desatualizado. Não executa nada."""
+        stale: set[NodeId] = set()
+        for nid in self.topological_order():
+            if (not self.nodes[nid].is_current(self._inputs_for(nid))
+                    or any(l.src in stale for l in self.links if l.dst == nid)):
+                stale.add(nid)
+        return stale

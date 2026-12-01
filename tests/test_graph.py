@@ -147,3 +147,93 @@ def test_generated_ids_skip_taken_ids():
     g = Graph()
     g.add_node(PASS.create(), 1)
     assert g.add_node(PASS.create()) == 2
+
+
+# ---------------------------------------------------- execução manual / desatualizados
+def counting(key, calls, inputs=("in",), params=()):
+    """Nó que repassa a entrada (ou gera uma imagem nova) e registra cada execução."""
+    def ex(i, p):
+        calls.append(key)
+        src = i.get("in")
+        return {"out": np.full((2, 2), 7, np.uint8) if src is None else src.copy()}
+
+    spec = NodeSpec(title=key, category="t", inputs=inputs, outputs=("out",), params=params)
+    return NodeType(key, spec, ex)
+
+
+def chain(calls, n=3):
+    """A -> B -> C (A sem entrada). Devolve (grafo, [ids])."""
+    g = Graph()
+    ids = [g.add_node(counting(k, calls, inputs=() if k == "a" else ("in",),
+                               params=(Param("v", "V", "int", 1, 0, 9),)).create(), k)
+           for k in "abc"[:n]]
+    for src, dst in zip(ids, ids[1:]):
+        g.connect(Link(src, "out", dst, "in"))
+    return g, ids
+
+
+def test_stale_before_any_run():
+    g = Graph()
+    s, p = g.add_node(SOURCE.create()), g.add_node(PASS.create())
+    g.connect(Link(s, "a", p, "in"))
+    assert g.stale_nodes() == {s, p}
+    assert not g.nodes[s].ran and not g.nodes[p].ran
+
+
+def test_not_stale_after_evaluate():
+    g, ids = chain([])
+    g.evaluate()
+    assert g.stale_nodes() == set()
+    assert all(g.nodes[i].ran for i in ids)
+
+
+def test_param_change_marks_node_and_downstream_stale():
+    g, (a, b, c) = chain([])
+    other = g.add_node(counting("x", []).create(), "x")
+    g.evaluate()
+    g.nodes[b].values["v"] = 5
+    assert g.stale_nodes() == {b, c}
+    assert other not in g.stale_nodes()
+
+
+def test_unlinking_marks_downstream_stale():
+    g, (a, b, c) = chain([])
+    g.evaluate()
+    g.disconnect(Link(a, "out", b, "in"))
+    assert g.stale_nodes() == {b, c}
+
+
+def test_run_node_forces_rerun_and_stales_downstream():
+    calls = []
+    g, (a, b, c) = chain(calls)
+    g.evaluate()
+    calls.clear()
+    g.run_node(b)
+    assert calls == ["b"]
+    assert g.stale_nodes() == {c}
+
+
+def test_run_node_runs_never_run_ancestors_and_stops():
+    calls = []
+    g, (a, b, c) = chain(calls)
+    g.run_node(b)
+    assert calls == ["a", "b"]
+    assert g.nodes[a].ran and g.nodes[b].ran and not g.nodes[c].ran
+
+
+def test_run_node_keeps_edited_ancestor_as_is():
+    calls = []
+    g, (a, b) = chain(calls, n=2)
+    g.evaluate()
+    g.nodes[a].values["v"] = 4
+    calls.clear()
+    g.run_node(b)
+    assert calls == ["b"]
+    assert a in g.stale_nodes()
+
+
+def test_run_node_with_unlinked_input_reports_error():
+    g = Graph()
+    d = g.add_node(SUB.create())
+    g.run_node(d)
+    assert g.nodes[d].error == "faltando entrada"
