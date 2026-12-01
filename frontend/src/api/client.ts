@@ -32,6 +32,24 @@ export function putWorkflow(payload: WorkflowPayload, signal?: AbortSignal): Pro
   });
 }
 
+function postWorkflow(path: string, payload: WorkflowPayload): Promise<WorkflowResult> {
+  return request<WorkflowResult>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+/** Sincroniza o fluxo e executa tudo. */
+export function runWorkflow(payload: WorkflowPayload): Promise<WorkflowResult> {
+  return postWorkflow("/run", payload);
+}
+
+/** Sincroniza o fluxo e executa só este nó (e o que ele precisa e nunca rodou). */
+export function runNode(nodeId: string, payload: WorkflowPayload): Promise<WorkflowResult> {
+  return postWorkflow(`/nodes/${encodeURIComponent(nodeId)}/run`, payload);
+}
+
 export function uploadImage(file: File): Promise<UploadResult> {
   const form = new FormData();
   form.append("file", file);

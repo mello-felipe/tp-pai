@@ -6,7 +6,7 @@ import { useWorkflow } from "../store/workflow";
 
 const DEBOUNCE_MS = 150;
 
-/** Envia o fluxo ao backend quando nós, valores ou ligações mudam (não ao mover blocos).
+/** Sincroniza o fluxo com o backend (sem executar) quando nós, valores ou ligações mudam (não ao mover blocos).
  *  Requisições antigas são canceladas: só a resposta mais recente é aplicada. */
 export function useWorkflowSync(onError: (message: string | null) => void): void {
   const nodes = useWorkflow((s) => s.nodes);
@@ -26,7 +26,7 @@ export function useWorkflowSync(onError: (message: string | null) => void): void
           onError(null);
         })
         .catch((e: Error) => {
-          if (e.name !== "AbortError") onError(`Erro ao executar o fluxo: ${e.message}`);
+          if (e.name !== "AbortError") onError(`Erro ao sincronizar o fluxo: ${e.message}`);
         });
     }, DEBOUNCE_MS);
     return () => {
