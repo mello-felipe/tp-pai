@@ -136,6 +136,8 @@ class Node:
         outputs = self._call(inputs, {**self.values, action: True})
         if outputs is not None:
             self.last_outputs = outputs
+        else:
+            self._memo = None  # o erro da ação não pode ficar preso: a próxima execução roda o nó
 
     @property
     def status(self) -> str:

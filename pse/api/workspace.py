@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import itertools
 import threading
+import time
 from typing import Any
 
 import numpy as np
@@ -29,7 +30,8 @@ class Workspace:
         self._lock = threading.Lock()
         self._versions = itertools.count(1)
         self._images: dict[tuple[str, str], tuple[np.ndarray, int]] = {}
-        self._revisions = itertools.count(1)
+        # parte do relógio (ms): um backend reiniciado nunca devolve revisão menor que a do anterior
+        self._revisions = itertools.count(int(time.time() * 1000))
         self._rejected: list[dict[str, Any]] = []
 
     # ------------------------------------------------------------- operações

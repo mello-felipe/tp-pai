@@ -237,3 +237,22 @@ def test_run_node_with_unlinked_input_reports_error():
     d = g.add_node(SUB.create())
     g.run_node(d)
     assert g.nodes[d].error == "faltando entrada"
+
+
+def test_failed_action_error_is_cleared_by_next_evaluate():
+    def ex(i, p):
+        if p["go"]:
+            raise NodeError("pasta não existe")
+        return {"out": i["in"]}
+
+    spec = NodeSpec(title="a", category="t", inputs=("in",), outputs=("out",),
+                    params=(Param("go", "Ir", "action"),))
+    g = Graph()
+    s, a = g.add_node(SOURCE.create()), g.add_node(NodeType("a", spec, ex).create())
+    g.connect(Link(s, "a", a, "in"))
+    g.evaluate()
+    g.nodes[a].trigger("go")
+    assert g.nodes[a].error == "pasta não existe"
+    assert a in g.stale_nodes()
+    g.evaluate()                      # o usuário corrigiu o problema e executa de novo
+    assert g.nodes[a].error is None

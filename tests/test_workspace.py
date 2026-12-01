@@ -1,3 +1,5 @@
+import time
+
 import numpy as np
 import pytest
 
@@ -154,3 +156,11 @@ def test_run_node_unknown_raises_key_error(ws):
 def test_revision_increases(ws):
     revisions = [ws.sync(wf(CHAIN))["revision"], ws.run(wf(CHAIN))["revision"], ws.run(wf(CHAIN), "s")["revision"]]
     assert revisions == sorted(set(revisions))
+
+
+def test_revision_keeps_growing_across_workspaces():
+    """Backend reiniciado (--reload): a revisão nova não pode ser menor que a anterior."""
+    old = Workspace(TYPES)
+    last = [old.sync(wf(CHAIN))["revision"] for _ in range(3)][-1]
+    time.sleep(0.01)
+    assert Workspace(TYPES).sync(wf(CHAIN))["revision"] > last
