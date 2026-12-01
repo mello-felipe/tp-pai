@@ -1,6 +1,7 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 
 import { previewUrl } from "../api/client";
+import { nodeStatus } from "../lib/nodeStatus";
 import { useWorkflow, type PseNode } from "../store/workflow";
 import type { ParamSpec } from "../types";
 import { ActionButton } from "./params/ActionButton";
@@ -12,7 +13,8 @@ import { ParamField } from "./params/ParamField";
 export function PseNodeView({ id, data, selected }: NodeProps<PseNode>) {
   const spec = useWorkflow((s) => s.types[data.typeKey]);
   const result = useWorkflow((s) => s.results[id]);
-  const { setValue, setFile, setNodeResult } = useWorkflow.getState();
+  const running = useWorkflow((s) => s.running);
+  const { setValue, setFile, setNodeResult, execute } = useWorkflow.getState();
   if (!spec) return <div className="pse-node error">tipo desconhecido: {data.typeKey}</div>;
 
   const renderParam = (p: ParamSpec) => {
@@ -36,10 +38,22 @@ export function PseNodeView({ id, data, selected }: NodeProps<PseNode>) {
     );
   };
 
+  const status = nodeStatus(result);
   const rows = Math.max(spec.inputs.length, spec.outputs.length);
   return (
-    <div className={`pse-node${selected ? " selected" : ""}${result?.error ? " failed" : ""}`}>
-      <header>{spec.title}</header>
+    <div className={`pse-node${selected ? " selected" : ""}${status === "idle" ? "" : ` status-${status}`}`}>
+      <header>
+        <button
+          type="button"
+          className="node-play nodrag"
+          title="Executar este bloco"
+          disabled={running}
+          onClick={() => void execute(id)}
+        >
+          ▶
+        </button>
+        {spec.title}
+      </header>
       <div className="ports">
         {Array.from({ length: rows }, (_, i) => (
           <div className="port-row" key={i}>

@@ -9,6 +9,7 @@ import { useWorkflow } from "./store/workflow";
 
 export function App() {
   const setTypes = useWorkflow((s) => s.setTypes);
+  const runError = useWorkflow((s) => s.runError);
   const [error, setError] = useState<string | null>(null);
   useWorkflowSync(setError);
 
@@ -24,7 +25,7 @@ export function App() {
         <Palette />
         <Canvas />
       </div>
-      {error && <div className="banner error">{error}</div>}
+      {(error ?? runError) && <div className="banner error">{error ?? runError}</div>}
     </ReactFlowProvider>
   );
 }

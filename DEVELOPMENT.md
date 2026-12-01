@@ -122,8 +122,13 @@ nós  pse/nodes/*.py            NODE = NodeSpec(...) + execute(inputs, params)
 
 O frontend é dono do fluxo (blocos, posições, ligações, valores). A cada
 mudança, ele envia o fluxo inteiro (`PUT /api/workflow`, com debounce de 150 ms);
-o backend cria, remove e atualiza nós e ligações, executa só o que mudou e
-devolve o estado de cada nó. Cada imagem tem uma `version`, que só muda quando
+o backend cria, remove e atualiza nós e ligações, **sem executar**, e devolve o
+estado de cada nó. Quem executa são `POST /api/run` (fluxo inteiro) e
+`POST /api/nodes/{id}/run` (só o nó, forçado; antes roda o que está a montante e
+nunca rodou). Ambos recebem o fluxo no corpo, então executam o que está na tela.
+O estado de cada nó traz `stale` (resultado desatualizado: parâmetro, ligação ou
+nó a montante mudou; calculado em `Graph.stale_nodes`) e `ran` (já executou); a
+resposta traz `revision`, e o frontend ignora respostas mais antigas que a aplicada. Cada imagem tem uma `version`, que só muda quando
 a imagem muda: o frontend usa `...png?v=<version>` para recarregar só as
 miniaturas alteradas.
 

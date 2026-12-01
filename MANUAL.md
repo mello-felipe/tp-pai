@@ -37,8 +37,12 @@ Cada bloco (card) tem:
    Uma entrada aceita uma ligação só (a nova substitui a antiga); uma saída
    pode alimentar vários blocos. Ligações que formariam ciclo não são aceitas.
 3. **Remover:** clique no bloco ou na ligação e tecle Delete (ou Backspace).
-4. **Ajustar:** mude os parâmetros; o fluxo é recalculado na hora e só os
-   blocos afetados executam de novo.
+4. **Ajustar:** mude os parâmetros; nada executa sozinho: os blocos afetados
+   ficam com borda laranja (desatualizados), com o resultado antigo ainda visível.
+5. **Executar:** clique em **Executar** (botão embaixo, no centro do canvas) para rodar o
+   fluxo inteiro, ou no **▶** no canto superior esquerdo de um bloco para rodar só ele
+   (se o fluxo ainda não rodou, roda antes os blocos de que ele depende). Borda verde =
+   sucesso, vermelha = erro, laranja = desatualizado.
 
 Fluxo mínimo: **Ler PNG → Escala de Cinza → Exibir**. Os blocos de
 processamento trabalham em tons de cinza, então use a Escala de Cinza logo

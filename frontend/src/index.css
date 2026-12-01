@@ -7,6 +7,7 @@
   --accent: #2f6fde;
   --error: #c73636;
   --ok: #2c8a4a;
+  --warn: #e08a1e;
   font-family: system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -144,8 +145,56 @@ body {
   padding: 2px 4px;
 }
 
-.pse-node.failed {
+/* Estado do último resultado; a seleção continua visível pelo box-shadow. */
+.pse-node.status-error {
   border-color: var(--error);
+}
+
+.pse-node.status-stale {
+  border-color: var(--warn);
+}
+
+.pse-node.status-ok {
+  border-color: var(--ok);
+}
+
+.pse-node header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.node-play {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ok);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.node-play:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.run-button {
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+.run-button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .node-error,

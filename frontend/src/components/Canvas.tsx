@@ -2,6 +2,7 @@ import {
   Background,
   Controls,
   MiniMap,
+  Panel,
   ReactFlow,
   useReactFlow,
   type Connection,
@@ -25,6 +26,8 @@ export function Canvas() {
   const { nodes, edges, rejectedLinks, onNodesChange, onEdgesChange, onConnect, addNode } = useWorkflow();
   const { screenToFlowPosition } = useReactFlow();
   const setViewport = useWorkflow((s) => s.setViewport);
+  const running = useWorkflow((s) => s.running);
+  const execute = useWorkflow((s) => s.execute);
 
   // Ligações recusadas pelo backend ficam em vermelho, com o motivo no tooltip.
   const shownEdges = useMemo(
@@ -67,6 +70,11 @@ export function Canvas() {
         <Background />
         <Controls />
         <MiniMap pannable zoomable />
+        <Panel position="bottom-center">
+          <button type="button" className="run-button" disabled={running} onClick={() => void execute()}>
+            {running ? "Executando…" : "▶ Executar"}
+          </button>
+        </Panel>
       </ReactFlow>
     </div>
   );
