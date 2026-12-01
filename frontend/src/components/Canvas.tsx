@@ -12,16 +12,19 @@ import { useMemo, type DragEvent } from "react";
 
 import { DND_MIME } from "../lib/dnd";
 import { createsCycle } from "../lib/graph";
+import { loadSession, EMPTY_VIEWPORT } from "../lib/session";
 import { edgeToLink, sameLink } from "../lib/payload";
 import { useWorkflow } from "../store/workflow";
 import { PseNodeView } from "./PseNodeView";
 
 // Tipo próprio: o tipo "default" do React Flow aplica borda, largura e padding no invólucro.
 const NODE_TYPES: NodeTypes = { pse: PseNodeView }; // ver PseNode em store/workflow.ts
+const INITIAL_VIEWPORT = loadSession()?.viewport ?? EMPTY_VIEWPORT;
 
 export function Canvas() {
   const { nodes, edges, rejectedLinks, onNodesChange, onEdgesChange, onConnect, addNode } = useWorkflow();
   const { screenToFlowPosition } = useReactFlow();
+  const setViewport = useWorkflow((s) => s.setViewport);
 
   // Ligações recusadas pelo backend ficam em vermelho, com o motivo no tooltip.
   const shownEdges = useMemo(
@@ -58,7 +61,8 @@ export function Canvas() {
         onConnect={onConnect}
         isValidConnection={isValidConnection}
         deleteKeyCode={["Delete", "Backspace"]}
-        defaultViewport={{ x: 0, y: 0, zoom: 1 }} // sem fitView: o 1º bloco não dá zoom de 2x
+        defaultViewport={INITIAL_VIEWPORT} // sem fitView: o 1º bloco não dá zoom de 2x
+        onMoveEnd={(_, viewport) => setViewport(viewport)}
       >
         <Background />
         <Controls />
