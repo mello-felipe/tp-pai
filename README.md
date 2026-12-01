@@ -15,7 +15,7 @@ Requisitos: [pyenv](https://github.com/pyenv/pyenv) (Python 3.12) e Node.js 20+.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
-python -m pse.api                          # terminal 1: backend em 127.0.0.1:8000
+python -m pse.api --reload                 # terminal 1: backend em 127.0.0.1:8000 (hot reload)
 
 cd frontend && npm ci && npm run dev       # terminal 2: abra http://localhost:5173
 ```

@@ -1,10 +1,21 @@
-"""Sobe o backend em desenvolvimento:  python -m pse.api [porta]"""
-import sys
+"""Sobe o backend em desenvolvimento:  python -m pse.api [porta] [--reload]
+
+Com --reload o servidor reinicia sozinho quando um arquivo .py de pse/ muda.
+"""
+import argparse
 
 import uvicorn
 
 from . import create_app
 
 if __name__ == "__main__":
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
-    uvicorn.run(create_app(), host="127.0.0.1", port=port)
+    parser = argparse.ArgumentParser(prog="python -m pse.api")
+    parser.add_argument("port", nargs="?", type=int, default=8000)
+    parser.add_argument("--reload", action="store_true", help="reinicia ao salvar arquivos de pse/")
+    args = parser.parse_args()
+    if args.reload:
+        # O reload precisa de um import string; create_app é uma fábrica.
+        uvicorn.run("pse.api:create_app", factory=True, host="127.0.0.1", port=args.port,
+                    reload=True, reload_dirs=["pse"])
+    else:
+        uvicorn.run(create_app(), host="127.0.0.1", port=args.port)
