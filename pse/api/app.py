@@ -65,6 +65,22 @@ def create_app(types: dict[str, NodeType] | None = None, max_upload: int = MAX_U
         except WorkflowError as e:
             raise HTTPException(422, str(e)) from e
 
+    @api.post("/run")
+    def post_run(wf: WorkflowIn) -> dict:
+        try:
+            return workspace.run(wf)
+        except WorkflowError as e:
+            raise HTTPException(422, str(e)) from e
+
+    @api.post("/nodes/{nid}/run")
+    def post_run_node(nid: NodeIdPath, wf: WorkflowIn) -> dict:
+        try:
+            return workspace.run(wf, nid)
+        except KeyError as e:
+            raise HTTPException(404, "nó inexistente") from e
+        except WorkflowError as e:
+            raise HTTPException(422, str(e)) from e
+
     @api.post("/nodes/{nid}/actions/{action}")
     def post_action(nid: NodeIdPath, action: str) -> dict:
         try:

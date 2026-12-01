@@ -61,7 +61,7 @@ def decode(resp):
 
 
 def test_workflow_runs_and_serves_pngs(client, png):
-    body = client.put("/api/workflow", json=flow(png)).json()
+    body = client.post("/api/run", json=flow(png)).json()
     assert body["nodes"]["d"]["error"] is None
     assert body["nodes"]["d"]["preview"]["channels"] == 1
     assert (decode(client.get("/api/nodes/d/preview.png")) == GRAY).all()
@@ -82,12 +82,27 @@ def test_missing_images_are_404(client):
 
 
 def test_action_saves_png(client, png, tmp_path):
-    client.put("/api/workflow", json=flow(png, str(tmp_path)))
+    client.post("/api/run", json=flow(png, str(tmp_path)))
     state = client.post("/api/nodes/s/actions/save").json()
     assert state["error"] is None and state["status"].startswith("salvo em")
     assert (np.array(PILImage.open(tmp_path / "out.png")) == GRAY).all()
     assert client.post("/api/nodes/s/actions/name").status_code == 422
     assert client.post("/api/nodes/ghost/actions/save").status_code == 404
+
+
+def test_run_endpoints(client, png):
+    body = client.post("/api/nodes/g/run", json=flow(png)).json()
+    assert body["nodes"]["g"]["ran"] is True and body["nodes"]["d"]["ran"] is False
+    assert client.post("/api/nodes/ghost/run", json=flow(png)).status_code == 404
+    bad = {"nodes": [{"id": "x", "type": "nope"}]}
+    assert client.post("/api/run", json=bad).status_code == 422
+    assert client.post("/api/nodes/x/run", json=bad).status_code == 422
+
+
+def test_action_before_any_run_reports_error(client, png, tmp_path):
+    client.put("/api/workflow", json=flow(png, str(tmp_path)))
+    resp = client.post("/api/nodes/s/actions/save")
+    assert resp.status_code == 200 and resp.json()["error"]
 
 
 def upload(client, data, name="foto.png"):

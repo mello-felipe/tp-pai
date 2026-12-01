@@ -29,16 +29,28 @@ class Workspace:
         self._lock = threading.Lock()
         self._versions = itertools.count(1)
         self._images: dict[tuple[str, str], tuple[np.ndarray, int]] = {}
+        self._revisions = itertools.count(1)
+        self._rejected: list[dict[str, Any]] = []
 
     # ------------------------------------------------------------- operações
     def sync(self, wf: WorkflowIn) -> dict[str, Any]:
-        """Ajusta o grafo ao fluxo recebido, executa e devolve o estado dos nós."""
+        """Ajusta o grafo ao fluxo recebido, sem executar, e devolve o estado dos nós."""
         with self._lock:
-            self._sync_nodes(wf.nodes)
-            rejected = self._sync_links(wf.links)
-            self.graph.evaluate()
-            return {"nodes": {nid: self._state(nid) for nid in self.graph.nodes},
-                    "rejected_links": rejected}
+            self._apply(wf)
+            return self._response()
+
+    def run(self, wf: WorkflowIn, nid: str | None = None) -> dict[str, Any]:
+        """Sincroniza e executa: o fluxo inteiro, ou só o nó `nid` (e o que ele precisa
+        e nunca rodou). KeyError se `nid` não está no fluxo."""
+        with self._lock:
+            self._apply(wf)
+            if nid is None:
+                self.graph.evaluate()
+            else:
+                if nid not in self.graph.nodes:
+                    raise KeyError(nid)
+                self.graph.run_node(nid)
+            return self._response()
 
     def trigger(self, nid: str, action: str) -> dict[str, Any]:
         """Dispara um parâmetro "action" (ex.: Salvar) e devolve o estado do nó."""
@@ -47,7 +59,7 @@ class Workspace:
             if not any(p.name == action and p.kind == "action" for p in node.spec.params):
                 raise WorkflowError(f"ação desconhecida: {action}")
             node.trigger(action)
-            return self._state(nid)
+            return self._state(nid, self.graph.stale_nodes())
 
     def image(self, nid: str, slot: str) -> np.ndarray:
         """Última imagem exposta no slot. KeyError se não houver."""
@@ -55,6 +67,15 @@ class Workspace:
             return self._images[(nid, slot)][0]
 
     # ----------------------------------------------------------- sincronização
+    def _apply(self, wf: WorkflowIn) -> None:
+        self._sync_nodes(wf.nodes)
+        self._rejected = self._sync_links(wf.links)
+
+    def _response(self) -> dict[str, Any]:
+        stale = self.graph.stale_nodes()
+        return {"nodes": {nid: self._state(nid, stale) for nid in self.graph.nodes},
+                "rejected_links": self._rejected, "revision": next(self._revisions)}
+
     def _sync_nodes(self, nodes: list[NodeIn]) -> None:
         wanted = {n.id: n for n in nodes}
         if len(wanted) != len(nodes):
@@ -100,12 +121,13 @@ class Workspace:
         return None
 
     # ------------------------------------------------------------------ estado
-    def _state(self, nid: str) -> dict[str, Any]:
+    def _state(self, nid: str, stale: set) -> dict[str, Any]:
         node = self.graph.nodes[nid]
         spec = node.spec
         outputs = {p: self._expose(nid, OUT + p, node.last_outputs.get(p)) for p in spec.outputs}
         preview = self._expose(nid, PREVIEW, node.last_inputs.get(spec.preview)) if spec.preview else None
-        return {"error": node.error, "status": node.status, "outputs": outputs, "preview": preview}
+        return {"error": node.error, "status": node.status, "outputs": outputs, "preview": preview,
+                "stale": nid in stale, "ran": node.ran}
 
     def _expose(self, nid: str, slot: str, img: Any) -> dict[str, Any] | None:
         """Registra a imagem do slot; a versão só muda se o objeto mudou."""
