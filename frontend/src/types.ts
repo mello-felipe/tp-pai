@@ -50,6 +50,8 @@ export interface NodeResult {
   status: string;
   outputs: Record<string, ImageMeta | null>;
   preview: ImageMeta | null;
+  stale: boolean; // resultado não vale mais (parâmetro/ligação mudou ou nó a montante desatualizado)
+  ran: boolean; // já executou ao menos uma vez
 }
 
 export interface LinkPayload {
@@ -71,6 +73,7 @@ export interface WorkflowPayload {
 export interface WorkflowResult {
   nodes: Record<string, NodeResult>;
   rejected_links: RejectedLink[];
+  revision: number; // cresce a cada resposta; respostas mais antigas são ignoradas
 }
 
 export interface UploadResult {

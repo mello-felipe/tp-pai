@@ -1,3 +1,5 @@
+import time
+
 import numpy as np
 import pytest
 
@@ -31,8 +33,8 @@ def ws():
     return Workspace(TYPES)
 
 
-def test_sync_runs_flow_and_reports_images(ws):
-    out = ws.sync(wf(CHAIN, [LINK]))
+def test_run_executes_flow_and_reports_images(ws):
+    out = ws.run(wf(CHAIN, [LINK]))
     assert out["rejected_links"] == []
     meta = out["nodes"]["i"]["outputs"]["img"]
     assert meta | {"version": 0} == {"version": 0, "width": 3, "height": 2, "channels": 1}
@@ -42,21 +44,21 @@ def test_sync_runs_flow_and_reports_images(ws):
 
 
 def test_version_changes_only_when_image_changes(ws):
-    v1 = ws.sync(wf(CHAIN, [LINK]))["nodes"]["i"]["outputs"]["img"]["version"]
-    v2 = ws.sync(wf(CHAIN, [LINK]))["nodes"]["i"]["outputs"]["img"]["version"]
-    v3 = ws.sync(wf([("s", "source", {"v": 20}), CHAIN[1]], [LINK]))["nodes"]["i"]["outputs"]["img"]["version"]
+    v1 = ws.run(wf(CHAIN, [LINK]))["nodes"]["i"]["outputs"]["img"]["version"]
+    v2 = ws.run(wf(CHAIN, [LINK]))["nodes"]["i"]["outputs"]["img"]["version"]
+    v3 = ws.run(wf([("s", "source", {"v": 20}), CHAIN[1]], [LINK]))["nodes"]["i"]["outputs"]["img"]["version"]
     assert v1 == v2 != v3
 
 
 def test_missing_input_reports_error_and_no_image(ws):
-    node = ws.sync(wf(CHAIN))["nodes"]["i"]
+    node = ws.run(wf(CHAIN))["nodes"]["i"]
     assert node["error"] and node["outputs"]["img"] is None
     with pytest.raises(KeyError):
         ws.image("i", OUT + "img")
 
 
 def test_removed_node_and_its_images_are_dropped(ws):
-    ws.sync(wf(CHAIN, [LINK]))
+    ws.run(wf(CHAIN, [LINK]))
     out = ws.sync(wf(CHAIN[:1]))
     assert out["nodes"].keys() == {"s"} and not ws.graph.links
     with pytest.raises(KeyError):
@@ -109,3 +111,56 @@ def test_trigger_action(ws):
         ws.trigger("s", "v")
     with pytest.raises(KeyError):
         ws.trigger("ghost", "go")
+
+
+def test_sync_does_not_execute(ws):
+    node = ws.sync(wf(CHAIN, [LINK]))["nodes"]["i"]
+    assert node["ran"] is False and node["stale"] is True and node["outputs"]["img"] is None
+
+
+def test_run_executes_and_clears_stale(ws):
+    nodes = ws.run(wf(CHAIN, [LINK]))["nodes"]
+    assert all(n["ran"] and not n["stale"] for n in nodes.values())
+
+
+def test_edit_after_run_marks_stale_and_keeps_old_image(ws):
+    ws.run(wf(CHAIN, [LINK]))
+    nodes = ws.sync(wf([("s", "source", {"v": 20}), CHAIN[1]], [LINK]))["nodes"]
+    assert all(n["stale"] and n["ran"] for n in nodes.values())
+    assert nodes["i"]["outputs"]["img"] is not None
+    assert (ws.image("i", OUT + "img") == 245).all()
+
+
+def test_run_uses_payload_not_previous_sync(ws):
+    ws.run(wf([("s", "source", {"v": 20}), CHAIN[1]], [LINK]))
+    assert (ws.image("i", OUT + "img") == 235).all()
+
+
+def test_run_keeps_rejected_links(ws):
+    nodes = [*CHAIN, ("s2", "source", {})]
+    links = [LINK, ("s2", "img", "i", "img")]
+    first = ws.sync(wf(nodes, links))["rejected_links"]
+    assert first and ws.run(wf(nodes, links))["rejected_links"] == first
+
+
+def test_run_node_stops_at_target(ws):
+    nodes = ws.run(wf(CHAIN, [LINK]), "s")["nodes"]
+    assert nodes["s"]["ran"] is True and nodes["i"]["ran"] is False
+
+
+def test_run_node_unknown_raises_key_error(ws):
+    with pytest.raises(KeyError):
+        ws.run(wf(CHAIN, [LINK]), "ghost")
+
+
+def test_revision_increases(ws):
+    revisions = [ws.sync(wf(CHAIN))["revision"], ws.run(wf(CHAIN))["revision"], ws.run(wf(CHAIN), "s")["revision"]]
+    assert revisions == sorted(set(revisions))
+
+
+def test_revision_keeps_growing_across_workspaces():
+    """Backend reiniciado (--reload): a revisão nova não pode ser menor que a anterior."""
+    old = Workspace(TYPES)
+    last = [old.sync(wf(CHAIN))["revision"] for _ in range(3)][-1]
+    time.sleep(0.01)
+    assert Workspace(TYPES).sync(wf(CHAIN))["revision"] > last

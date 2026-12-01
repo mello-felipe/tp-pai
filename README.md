@@ -97,8 +97,12 @@ veja [Estendendo os cards](DEVELOPMENT.md#estendendo-os-cards).
 
 ## Comportamento
 
-- Cada mudança (ligação, parâmetro, arquivo) reavalia o fluxo; um nó só executa
-  de novo se suas entradas ou parâmetros mudaram. Mover blocos não reavalia.
+- O fluxo só executa por clique: **Executar** (botão flutuante) roda tudo; o **▶** no canto
+  do bloco roda só aquele bloco (se o fluxo nunca rodou, roda antes o que ele precisa).
+  Mudar parâmetro, ligação ou arquivo não executa: os blocos afetados ficam laranja
+  (desatualizados), mantendo o resultado antigo. Borda vermelha = erro, verde = sucesso,
+  sem cor = ainda não executou. Ao executar, um bloco só roda de novo se suas entradas
+  ou parâmetros mudaram (o ▶ força).
 - Uma entrada aceita uma única ligação (a nova substitui a antiga); uma saída
   pode alimentar vários blocos.
 - Ligações que formariam ciclo são bloqueadas no canvas e recusadas pelo backend.
