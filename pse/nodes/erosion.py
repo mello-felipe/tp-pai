@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
+import cv2
 
 from pse.core import NodeSpec, Param, require_gray
 
@@ -34,6 +35,7 @@ NODE = NodeSpec(
 def execute(inputs: dict, params: dict) -> dict:
     element = ELEMENTS[params["element"]]
     img = require_gray(inputs, "imagem")
+    _, img = cv2.threshold(img, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)
     out = np.zeros_like(img)
 
     img_height, img_width = img.shape
