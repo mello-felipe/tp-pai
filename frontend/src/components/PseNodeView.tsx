@@ -2,6 +2,7 @@ import { Handle, Position, type NodeProps } from "@xyflow/react";
 
 import { previewUrl } from "../api/client";
 import { nodeStatus } from "../lib/nodeStatus";
+import { visibleParams } from "../lib/nodeTypes";
 import { useWorkflow, type PseNode } from "../store/workflow";
 import type { ParamSpec } from "../types";
 import { ActionButton } from "./params/ActionButton";
@@ -39,6 +40,7 @@ export function PseNodeView({ id, data, selected }: NodeProps<PseNode>) {
   };
 
   const status = nodeStatus(result);
+  const params = visibleParams(spec, data.values);
   const rows = Math.max(spec.inputs.length, spec.outputs.length);
   return (
     <div className={`pse-node${selected ? " selected" : ""}${status === "idle" ? "" : ` status-${status}`}`}>
@@ -76,7 +78,7 @@ export function PseNodeView({ id, data, selected }: NodeProps<PseNode>) {
           </div>
         ))}
       </div>
-      {spec.params.length > 0 && <div className="params">{spec.params.map(renderParam)}</div>}
+      {params.length > 0 && <div className="params">{params.map(renderParam)}</div>}
       {result?.preview && (
         <a className="preview nodrag" href={previewUrl(id, result.preview.version)} target="_blank" rel="noreferrer">
           <img src={previewUrl(id, result.preview.version)} alt={`Imagem de ${spec.title}`} />

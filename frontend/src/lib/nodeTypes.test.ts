@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { NodeTypeSpec, ParamSpec } from "../types";
-import { defaultValues, groupByCategory } from "./nodeTypes";
+import type { NodeTypeSpec, ParamSpec, ParamValue } from "../types";
+import { defaultValues, groupByCategory, visibleParams } from "./nodeTypes";
 
 const param = (p: Partial<ParamSpec>): ParamSpec => ({
   name: "p",
@@ -12,6 +12,7 @@ const param = (p: Partial<ParamSpec>): ParamSpec => ({
   max: 1,
   choices: [],
   hint: "",
+  show_if: null,
   ...p,
 });
 
@@ -54,5 +55,26 @@ describe("defaultValues", () => {
       }),
     );
     expect(values).toEqual({ t: 128, nome: "x" });
+  });
+});
+
+describe("visibleParams", () => {
+  const conv = spec({
+    params: [
+      param({ name: "operacao", kind: "choice", default: "Convolução", choices: ["Convolução", "Mediana"] }),
+      param({ name: "mascara", show_if: ["operacao", "Convolução"] }),
+      param({ name: "tamanho", show_if: ["operacao", "Mediana"] }),
+      param({ name: "nome", kind: "text", default: "" }),
+    ],
+  });
+  const names = (values: Record<string, ParamValue>) => visibleParams(conv, values).map((p) => p.name);
+
+  it("mostra só os parâmetros da opção escolhida", () => {
+    expect(names({ operacao: "Convolução" })).toEqual(["operacao", "mascara", "nome"]);
+    expect(names({ operacao: "Mediana" })).toEqual(["operacao", "tamanho", "nome"]);
+  });
+
+  it("usa o padrão quando o valor ainda não existe", () => {
+    expect(names({})).toEqual(["operacao", "mascara", "nome"]);
   });
 });

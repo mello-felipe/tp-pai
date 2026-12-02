@@ -28,6 +28,8 @@ def test_node_types_lists_every_node_with_spec(client):
     assert [p["name"] for p in save["params"]] == ["name", "path", "save"]
     assert save["params"][2]["kind"] == "action"
     assert types["display"]["preview"] == "imagem"
+    show_if = {p["name"]: p["show_if"] for p in types["convolucao"]["params"]}
+    assert show_if["operacao"] is None and show_if["tamanho"] == ["operacao", "Mediana"]
 
 
 def test_rejects_unknown_host():
