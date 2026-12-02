@@ -36,6 +36,11 @@ def test_node_skeleton_is_valid(key):
             assert p.default in p.choices
         if p.kind == "kernel":
             merge_values(spec, {p.name: p.default})  # o padrão precisa ser uma máscara válida
+        if p.show_if is not None:
+            nome, valor = p.show_if
+            alvo = next((q for q in spec.params if q.name == nome and q is not p), None)
+            assert alvo is not None and alvo.kind == "choice", f"{key}: show_if de {p.name}"
+            assert valor in alvo.choices, f"{key}: show_if de {p.name} com valor {valor!r}"
 
 
 def test_expected_nodes_exist():

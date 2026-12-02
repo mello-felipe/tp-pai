@@ -33,6 +33,10 @@ class Param:
                              numa grade; default = tupla de tuplas; min/max limitam cada peso
       "action"              botão: ao clicar, execute() roda uma vez com
                              params[name] = True (nas execuções normais é False)
+
+    show_if = (nome, valor): o widget só aparece quando o parâmetro `choice` `nome`
+    vale `valor` (ex.: esconder a máscara quando a operação é Mediana). Só esconde:
+    o valor continua chegando em execute().
     """
     name: str
     label: str
@@ -42,6 +46,7 @@ class Param:
     max: float | None = None
     choices: tuple[str, ...] = ()
     hint: str = ""  # texto de exemplo exibido em campos vazios ("text" / "dir")
+    show_if: tuple[str, str] | None = None
 
     def __post_init__(self) -> None:
         if self.kind == "action":
