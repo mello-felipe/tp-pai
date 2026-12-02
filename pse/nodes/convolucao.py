@@ -8,8 +8,13 @@ from pse.core import NodeSpec, Param, require_gray
 OPERACOES = ("Convolução", "Mediana")
 BORDAS = ("Zero", "Replicar")
 SAIDAS = ("Limitar 0–255", "Valor absoluto", "Normalizar mín–máx")
+TAMANHOS = {"3×3": 3, "5×5": 5, "7×7": 7, "9×9": 9}
 MEDIA_3X3 = ((1, 1, 1), (1, 1, 1), (1, 1, 1))
 SOMA_ZERO = 1e-9  # |soma dos pesos| abaixo disso conta como 0 (Laplaciano, Sobel): não divide
+
+# Cada operação mostra só os campos que usa
+SO_CONVOLUCAO = ("operacao", OPERACOES[0])
+SO_MEDIANA = ("operacao", OPERACOES[1])
 
 # =============================================================================
 # DEFINIÇÃO
@@ -17,18 +22,20 @@ SOMA_ZERO = 1e-9  # |soma dos pesos| abaixo disso conta como 0 (Laplaciano, Sobe
 NODE = NodeSpec(
     title="Convolução",
     category="Filtros",
-    description="Filtro local com a máscara do bloco: tamanho e pesos editáveis, e "
-                "\"Preencher com…\" traz Média, Gaussiana, Laplaciano, Sobel... A máscara é "
-                "girada 180° (convolução, não correlação). Mediana usa só o tamanho da "
-                "máscara: cada pixel vira a mediana da vizinhança (remove ruído sal e pimenta).",
+    description="Filtro local. Convolução: máscara com tamanho e pesos editáveis "
+                "(\"Preencher com…\" traz Média, Gaussiana, Laplaciano, Sobel...), girada 180° "
+                "e dividida pela soma dos pesos quando a soma não é 0. Mediana: cada pixel vira "
+                "a mediana da vizinhança do tamanho escolhido (remove ruído sal e pimenta).",
     inputs=("imagem",),
     outputs=("imagem",),
     params=(
         Param("operacao", "Operação", "choice", OPERACOES[0], choices=OPERACOES),
-        Param("mascara", "Máscara", "kernel", MEDIA_3X3, -100, 100),
-        Param("normalizar", "Dividir pela soma dos pesos", "bool", True),
-        Param("borda", "Borda", "choice", BORDAS[0], choices=BORDAS),
-        Param("saida", "Saída", "choice", SAIDAS[0], choices=SAIDAS),
+        Param("mascara", "Máscara", "kernel", MEDIA_3X3, -100, 100, show_if=SO_CONVOLUCAO),
+        Param("borda", "Borda", "choice", "Zero", choices=BORDAS, show_if=SO_CONVOLUCAO),
+        Param("saida", "Saída", "choice", SAIDAS[0], choices=SAIDAS, show_if=SO_CONVOLUCAO),
+        Param("tamanho", "Tamanho", "choice", "3×3", choices=tuple(TAMANHOS), show_if=SO_MEDIANA),
+        # Replicar: com Zero, os cantos teriam mais zeros que pixels e a mediana daria 0
+        Param("borda_mediana", "Borda", "choice", "Replicar", choices=BORDAS, show_if=SO_MEDIANA),
     ),
 )
 
@@ -41,14 +48,16 @@ NODE = NodeSpec(
 # =============================================================================
 def execute(inputs: dict, params: dict) -> dict:
     img = require_gray(inputs, "imagem")
-    mascara = np.asarray(params["mascara"], dtype=np.float64)
 
     if params["operacao"] == "Mediana":
-        return {"imagem": mediana(img, mascara.shape[0], params["borda"])}
+        return {"imagem": mediana(img, TAMANHOS[params["tamanho"]], params["borda_mediana"])}
 
+    # Normaliza a máscara para os pesos somarem 1 e o brilho médio não mudar:
+    # a média 3x3 é a máscara de 1's vezes 1/9 (slide 22). Soma 0 não tem o que dividir.
+    mascara = np.asarray(params["mascara"], dtype=np.float64)
     soma = mascara.sum()
-    if params["normalizar"] and abs(soma) > SOMA_ZERO:
-        mascara = mascara / soma  # ex.: média 3x3 = máscara de 1's vezes 1/9 (slide 22)
+    if abs(soma) > SOMA_ZERO:
+        mascara = mascara / soma
 
     g = convoluir(img, mascara, params["borda"])
     return {"imagem": para_uint8(g, params["saida"])}
@@ -75,8 +84,8 @@ def convoluir(img: np.ndarray, mascara: np.ndarray, borda: str) -> np.ndarray:
 
 
 def mediana(img: np.ndarray, n: int, borda: str) -> np.ndarray:
-    """Filtro não linear (slides 5, 28 e 29): ordena os n² valores da vizinhança de cada
-    pixel e fica com o do meio. Os pesos da máscara não entram, só o tamanho n."""
+    """Filtro não linear (slides 5, 28 e 29): ordena os n² valores da vizinhança n×n de
+    cada pixel e fica com o do meio. Não há pesos: não é uma soma ponderada."""
     r = n // 2
     f = com_borda(img, r, borda)
     valores = [vizinhos(f, r, s, t) for s in range(-r, r + 1) for t in range(-r, r + 1)]
