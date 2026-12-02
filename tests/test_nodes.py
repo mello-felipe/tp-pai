@@ -172,9 +172,17 @@ def test_convolucao_gira_a_mascara_como_no_slide_15():
     # Impulso: a convolução devolve a própria máscara (a correlação devolveria ela girada 180°)
     img = np.zeros((5, 5), np.uint8)
     img[2, 2] = 1
-    out = run("convolucao", {"imagem": img}, mascara=MASCARA_1_9, normalizar=False)["imagem"]
+    g = convoluir(img, np.array(MASCARA_1_9, np.float64), "Zero")
+    assert g[1:4, 1:4].tolist() == MASCARA_1_9
+    assert g.sum() == 45  # fora do miolo, tudo 0
+
+
+def test_convolucao_divide_pela_soma_dos_pesos():
+    # impulso de valor 45 = soma dos pesos: dividindo a máscara por 45, sai a própria máscara
+    img = np.zeros((5, 5), np.uint8)
+    img[2, 2] = 45
+    out = run("convolucao", {"imagem": img}, mascara=MASCARA_1_9)["imagem"]
     assert out[1:4, 1:4].tolist() == MASCARA_1_9
-    assert out.sum() == 45  # fora do miolo, tudo 0
 
 
 LAPLACIANO_4 = [[0, 1, 0], [1, -4, 1], [0, 1, 0]]
@@ -196,7 +204,7 @@ def test_convolucao_laplaciano_dos_slides_39_e_40():
     ("Normalizar mín–máx", 0, 255),  # -180 é o menor valor e 90 o maior
 ])
 def test_convolucao_saida_para_valores_negativos(saida, menos_180, mais_90):
-    # soma dos pesos 0: "Dividir pela soma" (ligado por padrão) não divide
+    # soma dos pesos 0: não divide
     out = run("convolucao", {"imagem": BLOCO_100}, mascara=LAPLACIANO_4, saida=saida)["imagem"]
     assert (out[2, 2], out[1, 2]) == (menos_180, mais_90)
 
@@ -208,9 +216,13 @@ def test_convolucao_media_com_borda_zero():
     assert out.tolist() == [[4, 6, 4], [6, 9, 6], [4, 6, 4]]
 
 
-def test_convolucao_sem_dividir_limita_em_255():
-    out = run("convolucao", {"imagem": np.full((3, 3), 100, np.uint8)}, normalizar=False)["imagem"]
-    assert out[1, 1] == 255  # 9 x 100 = 900
+def test_convolucao_limitar_corta_acima_de_255_e_abaixo_de_0():
+    # Nitidez (soma 1): no ponto claro dá 5·200 − 4·100 = 600; ao lado dele, 5·100 − 200 − 3·100 = 0
+    img = np.full((5, 5), 100, np.uint8)
+    img[2, 2] = 200
+    nitidez = [[0, -1, 0], [-1, 5, -1], [0, -1, 0]]
+    out = run("convolucao", {"imagem": img}, mascara=nitidez, borda="Replicar")["imagem"]
+    assert (out[2, 2], out[1, 2], out[0, 0]) == (255, 0, 100)
 
 
 def test_convolucao_borda_replicar_mantem_imagem_constante():
@@ -225,17 +237,24 @@ def test_mediana_do_slide_29():
     assert out[1, 1] == 20  # ordenados: 10 15 20 20 20 20 20 25 100
 
 
-def test_mediana_remove_ruido_sal_e_ignora_os_pesos():
+def test_mediana_remove_ruido_sal_e_ignora_os_campos_da_convolucao():
     img = np.full((5, 5), 50, np.uint8)
     img[2, 2] = 255
     out = run("convolucao", {"imagem": img}, operacao="Mediana", mascara=MASCARA_1_9,
-              borda="Replicar")["imagem"]
-    assert out.dtype == np.uint8 and (out == 50).all()
+              borda="Zero", saida="Normalizar mín–máx")["imagem"]
+    assert out.dtype == np.uint8 and (out == 50).all()  # borda da Mediana: Replicar (padrão)
 
 
-def test_mediana_usa_o_tamanho_da_mascara():
+def test_mediana_com_borda_zero_escurece_os_cantos():
+    # no canto, 5 dos 9 vizinhos são o zero da borda: a mediana é 0
+    out = run("convolucao", {"imagem": np.full((4, 4), 50, np.uint8)}, operacao="Mediana",
+              borda_mediana="Zero")["imagem"]
+    assert (out[0, 0], out[0, 1], out[1, 1]) == (0, 50, 50)
+
+
+def test_mediana_usa_o_tamanho_escolhido():
     img = np.arange(25, dtype=np.uint8).reshape(5, 5)
-    out = run("convolucao", {"imagem": img}, operacao="Mediana", mascara=[[0] * 5] * 5)["imagem"]
+    out = run("convolucao", {"imagem": img}, operacao="Mediana", tamanho="5×5")["imagem"]
     assert out[2, 2] == 12  # mediana de 0..24
 
 
