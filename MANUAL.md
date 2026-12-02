@@ -37,8 +37,12 @@ Cada bloco (card) tem:
    Uma entrada aceita uma ligação só (a nova substitui a antiga); uma saída
    pode alimentar vários blocos. Ligações que formariam ciclo não são aceitas.
 3. **Remover:** clique no bloco ou na ligação e tecle Delete (ou Backspace).
-4. **Ajustar:** mude os parâmetros; o fluxo é recalculado na hora e só os
-   blocos afetados executam de novo.
+4. **Ajustar:** mude os parâmetros; nada executa sozinho: os blocos afetados
+   ficam com borda laranja (desatualizados), com o resultado antigo ainda visível.
+5. **Executar:** clique em **Executar** (botão embaixo, no centro do canvas) para rodar o
+   fluxo inteiro, ou no **▶** no canto superior esquerdo de um bloco para rodar só ele
+   (se o fluxo ainda não rodou, roda antes os blocos de que ele depende). Borda verde =
+   sucesso, vermelha = erro, laranja = desatualizado.
 
 Fluxo mínimo: **Ler PNG → Escala de Cinza → Exibir**. Os blocos de
 processamento trabalham em tons de cinza, então use a Escala de Cinza logo
@@ -65,14 +69,14 @@ canvas.
 | **Convolução** | **Operação:** Convolução ou Mediana; o card mostra só os campos da operação escolhida. **Convolução** (a máscara é girada 180° e dividida pela soma dos pesos quando a soma não é 0): **Máscara** com tamanho (3×3 a 9×9), **Preencher com…** (Média, Gaussiana, Laplaciano, Sobel, Nitidez, Identidade) e pesos editáveis um a um; **Borda** Zero (padrão; escurece a beirada) ou Replicar (repete o pixel da beirada); **Saída** Limitar 0–255, Valor absoluto (bordas) ou Normalizar mín–máx. **Mediana:** **Tamanho** (3×3 a 9×9) e **Borda** (padrão Replicar, para os cantos não ficarem pretos). |
 | **Limiarização** | Segmentação: tom maior que o limiar vira branco (objeto), o resto preto. **Método:** Otsu (automático) ou Manual (**Limiar** 0–255). **Inverter** para objeto escuro. Mostra o limiar usado. |
 | **Morfologia** | **Operação:** Erosão, Dilatação, Abertura (remove pontos soltos) ou Fechamento (fecha buracos). **Elemento:** Quadrado, Cruz ou Disco. **Tamanho:** 3×3 a 9×9. Use em imagem binária (depois da Limiarização) ou em tons de cinza. |
-| **Diferença** | Entradas A e B, do mesmo tamanho. **Modo:** Absoluta \|A − B\| ou Com sinal (cinza = iguais). Mostra **MSE** e **PSNR**. |
+| **Diferença** | Entradas A e B, do mesmo tamanho. Calcula \|A − B\| pixel a pixel: preto = iguais, mais claro = mais diferentes. Mostra a **diferença média**. |
 
 ## 5. Avaliar os resultados
 
 - Coloque blocos **Exibir** em qualquer ponto do fluxo para comparar etapas lado a lado.
 - Clique na miniatura para ver a imagem em tamanho real.
 - Use **Diferença** entre a imagem original (ou de referência) e o resultado:
-  quanto menor o **MSE** e maior o **PSNR**, mais parecidas as imagens.
+  quanto mais escura a imagem e menor a **diferença média**, mais parecidas as imagens.
 
 ## 6. Exemplos com a base de imagens (`samples/`)
 
