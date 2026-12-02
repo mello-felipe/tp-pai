@@ -15,7 +15,7 @@ Requisitos: [pyenv](https://github.com/pyenv/pyenv) (Python 3.12) e Node.js 20+.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
-python -m pse.api                          # terminal 1: backend em 127.0.0.1:8000
+python -m pse.api --reload                 # terminal 1: backend em 127.0.0.1:8000 (hot reload)
 
 cd frontend && npm ci && npm run dev       # terminal 2: abra http://localhost:5173
 ```
@@ -41,7 +41,10 @@ pse/
     to_grayscale.py  Escala de Cinza
     display.py       Exibir (cinza ou RGB)
     save_png.py      Salvar PNG (cinza ou RGB)
-    convolucao.py    Convolução (máscara editável, máscaras conhecidas e mediana)
+    brilho_contraste.py  Brilho e Contraste (processamento pontual)
+    complemento.py       Complemento (negativo)
+    diferenca.py         Diferença |A − B| entre duas imagens
+    convolucao.py        Convolução (máscara editável, máscaras conhecidas e mediana)
   api/       backend FastAPI: rotas, validação, workspace (grafo persistente), upload
 frontend/    React + Vite + React Flow + zustand
   src/
@@ -101,8 +104,12 @@ veja [Estendendo os cards](DEVELOPMENT.md#estendendo-os-cards).
 
 ## Comportamento
 
-- Cada mudança (ligação, parâmetro, arquivo) reavalia o fluxo; um nó só executa
-  de novo se suas entradas ou parâmetros mudaram. Mover blocos não reavalia.
+- O fluxo só executa por clique: **Executar** (botão flutuante) roda tudo; o **▶** no canto
+  do bloco roda só aquele bloco (se o fluxo nunca rodou, roda antes o que ele precisa).
+  Mudar parâmetro, ligação ou arquivo não executa: os blocos afetados ficam laranja
+  (desatualizados), mantendo o resultado antigo. Borda vermelha = erro, verde = sucesso,
+  sem cor = ainda não executou. Ao executar, um bloco só roda de novo se suas entradas
+  ou parâmetros mudaram (o ▶ força).
 - Uma entrada aceita uma única ligação (a nova substitui a antiga); uma saída
   pode alimentar vários blocos.
 - Ligações que formariam ciclo são bloqueadas no canvas e recusadas pelo backend.
@@ -114,12 +121,12 @@ veja [Estendendo os cards](DEVELOPMENT.md#estendendo-os-cards).
 ## Pendente (obrigatórios do TP)
 
 - [x] Leitura PNG, conversão para cinza (nós separados), Exibição, Gravação
-- [ ] Processamento pontual (brilho/contraste)
+- [x] Processamento pontual (brilho/contraste)
 - [x] Convolução com máscara parametrizável + máscaras conhecidas (média, mediana, Laplaciano)
 - [ ] Segmentação
-- [ ] Diferença entre imagens
+- [x] Diferença entre imagens
 - [ ] Operação morfológica (operação + elemento estruturante)
-- [ ] Complemento
+- [x] Complemento
 - [x] Base de imagens (`samples/`)
 - [ ] Executável com o frontend embutido
 - [x] Manual de utilização (`MANUAL.md`)

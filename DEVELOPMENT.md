@@ -48,7 +48,7 @@ Dois terminais, a partir da raiz do repositório. Suba o backend primeiro.
 ```bash
 # terminal 1: backend (FastAPI) em http://127.0.0.1:8000
 source .venv/bin/activate
-python -m pse.api                      # outra porta: python -m pse.api 8001
+python -m pse.api --reload             # reinicia ao salvar .py em pse/ (outra porta: python -m pse.api 8001)
 
 # terminal 2: frontend (Vite) em http://localhost:5173
 cd frontend
@@ -57,7 +57,9 @@ npm run dev
 
 Abra **http://localhost:5173**. O Vite repassa `/api/*` para o backend
 (`frontend/vite.config.ts`), então não há CORS. Mudanças no frontend recarregam
-sozinhas; mudanças no backend exigem reiniciar o `python -m pse.api`.
+sozinhas (HMR do Vite). No backend, use `--reload` para reiniciar ao salvar
+arquivos de `pse/`; sem a flag, é preciso reiniciar à mão. Ao reiniciar, o estado do
+fluxo e os PNGs enviados se perdem (veja abaixo).
 
 O estado do fluxo fica na memória do backend: reiniciar o backend e recarregar
 a página começa um fluxo vazio.
@@ -120,8 +122,13 @@ nós  pse/nodes/*.py            NODE = NodeSpec(...) + execute(inputs, params)
 
 O frontend é dono do fluxo (blocos, posições, ligações, valores). A cada
 mudança, ele envia o fluxo inteiro (`PUT /api/workflow`, com debounce de 150 ms);
-o backend cria, remove e atualiza nós e ligações, executa só o que mudou e
-devolve o estado de cada nó. Cada imagem tem uma `version`, que só muda quando
+o backend cria, remove e atualiza nós e ligações, **sem executar**, e devolve o
+estado de cada nó. Quem executa são `POST /api/run` (fluxo inteiro) e
+`POST /api/nodes/{id}/run` (só o nó, forçado; antes roda o que está a montante e
+nunca rodou). Ambos recebem o fluxo no corpo, então executam o que está na tela.
+O estado de cada nó traz `stale` (resultado desatualizado: parâmetro, ligação ou
+nó a montante mudou; calculado em `Graph.stale_nodes`) e `ran` (já executou); a
+resposta traz `revision`, e o frontend ignora respostas mais antigas que a aplicada. Cada imagem tem uma `version`, que só muda quando
 a imagem muda: o frontend usa `...png?v=<version>` para recarregar só as
 miniaturas alteradas.
 

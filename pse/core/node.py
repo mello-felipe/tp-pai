@@ -110,18 +110,25 @@ class Node:
         self.last_inputs: dict[str, Image | None] = {}
         self.last_outputs: dict[str, Any] = {}
         self._memo: tuple[dict, dict] | None = None
+        self.ran = False  # já executou ao menos uma vez (mesmo que com erro)
 
     @property
     def spec(self) -> NodeSpec:
         return self.type.spec
 
-    def run(self, inputs: dict[str, Any]) -> None:
-        """Chama execute(). Se as entradas (mesmos objetos) e os parâmetros não
-        mudaram desde a última execução, reaproveita o resultado anterior."""
-        if self._memo is not None:
-            prev_inputs, prev_values = self._memo
-            if prev_values == self.values and all(inputs[p] is prev_inputs[p] for p in inputs):
-                return
+    def is_current(self, inputs: dict[str, Any]) -> bool:
+        """O último resultado ainda vale: mesmos parâmetros e mesmos objetos de entrada."""
+        if self._memo is None:
+            return False
+        prev_inputs, prev_values = self._memo
+        return prev_values == self.values and all(inputs[p] is prev_inputs[p] for p in inputs)
+
+    def run(self, inputs: dict[str, Any], force: bool = False) -> None:
+        """Chama execute(). Se o resultado anterior ainda vale (is_current),
+        reaproveita-o, a menos que force=True."""
+        if not force and self.is_current(inputs):
+            return
+        self.ran = True
         self.last_inputs = inputs
         self._memo = None
         outputs = self._call(inputs, dict(self.values))
@@ -136,6 +143,8 @@ class Node:
         outputs = self._call(inputs, {**self.values, action: True})
         if outputs is not None:
             self.last_outputs = outputs
+        else:
+            self._memo = None  # o erro da ação não pode ficar preso: a próxima execução roda o nó
 
     @property
     def status(self) -> str:
