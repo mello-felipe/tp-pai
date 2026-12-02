@@ -94,6 +94,8 @@ Tipos de parâmetro: `int`, `float` (sliders), `choice` (select, com `choices=(.
 `kernel` (matriz de pesos quadrada e ímpar, até 9×9, editada numa grade) e
 `action` (botão: ao clicar, `execute` roda uma vez com `params[nome] = True`).
 `execute` pode devolver `"_status": "mensagem"` para mostrar um aviso verde no nó.
+`show_if=("operacao", "Mediana")` faz o widget aparecer só quando o `choice`
+`operacao` vale `"Mediana"` (o valor continua chegando em `execute`).
 Para algo especial, crie um tipo novo:
 veja [Estendendo os cards](DEVELOPMENT.md#estendendo-os-cards).
 
