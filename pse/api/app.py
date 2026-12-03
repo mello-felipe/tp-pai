@@ -6,6 +6,7 @@ Hosts (proteção contra DNS rebinding).
 """
 from __future__ import annotations
 
+import os
 import shutil
 import tempfile
 from contextlib import asynccontextmanager
@@ -22,7 +23,8 @@ from .uploads import MAX_UPLOAD, UploadError, store_png
 from .values import WorkflowError
 from .workspace import OUT, PREVIEW, Workspace
 
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+# PSE_EXTRA_HOSTS (separados por vírgula) libera hosts extras, ex.: "backend" no Docker.
+ALLOWED_HOSTS = ["127.0.0.1", "localhost", *filter(None, os.environ.get("PSE_EXTRA_HOSTS", "").split(","))]
 NodeIdPath = Annotated[str, Path(pattern=ID_PATTERN)]
 
 
