@@ -25,7 +25,6 @@ def execute(inputs: dict, params: dict) -> dict:
     imagem_a = require_gray(inputs, "A")
     imagem_b = require_gray(inputs, "B")
 
-    # Converte as imagens para listas de listas de inteiros: a[y][x] é o tom do pixel na linha y, coluna x
     a = imagem_a.tolist()
     b = imagem_b.tolist()
     altura = len(a)      # número de linhas
@@ -41,10 +40,7 @@ def execute(inputs: dict, params: dict) -> dict:
     for y in range(altura):
         linha_saida = []
         for x in range(largura):
-            # 1. Diferença entre os pixels na mesma posição (pode dar negativa, ex.: 10 − 30 = −20)
             d = a[y][x] - b[y][x]
-
-            # 2. Valor absoluto: tira o sinal, então |A − B| fica entre 0 e 255
             if d < 0:
                 d = -d
 
@@ -57,7 +53,6 @@ def execute(inputs: dict, params: dict) -> dict:
     media = soma / total_de_pixels
 
     # Converte de volta para o formato de imagem (numpy, uint8) que os outros blocos usam.
-    # STATUS_KEY é o texto exibido em verde no bloco; ":.2f" mostra a média com 2 casas decimais.
     return {
         "imagem": np.array(saida, dtype=np.uint8),
         STATUS_KEY: f"diferença média: {media:.2f}",

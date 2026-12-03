@@ -27,10 +27,9 @@ NODE = NodeSpec(
 # =============================================================================
 def execute(inputs: dict, params: dict) -> dict:
     imagem = require_gray(inputs, "imagem")
-    brilho = params["brilho"]        # b: valor somado a todos os pixels (0 = sem mudança)
-    contraste = params["contraste"]  # c: multiplica a distância de cada tom até 128 (1 = sem mudança)
+    brilho = params["brilho"]
+    contraste = params["contraste"]
 
-    # Converte a imagem para uma lista de listas de inteiros: pixels[y][x] é o tom do pixel na linha y, coluna x
     pixels = imagem.tolist()
     altura = len(pixels)      # número de linhas
     largura = len(pixels[0])  # número de colunas
@@ -53,7 +52,6 @@ def execute(inputs: dict, params: dict) -> dict:
                 g = 255
 
             # 3. Arredonda para o inteiro mais próximo, porque o contraste pode gerar fração (ex.: 191,5 vira 192).
-            #    Somar 0,5 e cortar a parte decimal com int() é o arredondamento "de escola".
             g = int(g + 0.5)
 
             linha_saida.append(g)
