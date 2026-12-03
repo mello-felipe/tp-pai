@@ -25,6 +25,8 @@ export interface ParamSpec {
   max: number | null;
   choices: string[];
   hint: string;
+  /** [parâmetro, valor]: o widget só aparece quando o parâmetro (um "choice") tem esse valor. */
+  show_if: [string, string] | null;
 }
 
 export interface NodeTypeSpec {

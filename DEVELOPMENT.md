@@ -156,7 +156,7 @@ partir do `NodeSpec` que vem de `GET /api/node-types`:
 |---|---|
 | Título, tooltip na paleta, seção da paleta | `title`, `description`, `category` |
 | Alças à esquerda / direita | `inputs` / `outputs` |
-| Widgets | `params` (um widget por `Param.kind`) |
+| Widgets | `params` (um widget por `Param.kind`; `Param.show_if` esconde o widget conforme o valor de um `choice`) |
 | Miniatura | entrada indicada em `preview` |
 | Mensagem vermelha / verde | erro do nó (`NodeError`) / `"_status"` devolvido por `execute` |
 

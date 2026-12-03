@@ -1,11 +1,13 @@
 """Validação dos valores de parâmetros vindos do frontend."""
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from ..core import NodeSpec, Param
 
 MAX_TEXT = 1024
+MAX_KERNEL = 9  # maior máscara do editor (KERNEL_SIZES em frontend/src/lib/kernel.ts)
 TEXT_KINDS = {"text", "dir", "file_open", "file_save"}
 
 
@@ -36,6 +38,8 @@ def _coerce(p: Param, value: Any) -> Any:
             if value not in p.choices:
                 raise ValueError
             return value
+        if p.kind == "kernel":
+            return _kernel(p, value)
         if p.kind in TEXT_KINDS:
             if not isinstance(value, str) or len(value) > MAX_TEXT:
                 raise ValueError
@@ -43,3 +47,24 @@ def _coerce(p: Param, value: Any) -> Any:
     except (TypeError, ValueError) as e:
         raise WorkflowError(f"valor inválido para o parâmetro '{p.name}': {value!r}") from e
     raise WorkflowError(f"tipo de parâmetro não suportado: {p.kind}")
+
+
+def _kernel(p: Param, value: Any) -> list[list[float]]:
+    """Máscara quadrada de lado ímpar (até MAX_KERNEL), só com números finitos.
+    Cada peso é limitado a [p.min, p.max] quando esses limites existem."""
+    if not isinstance(value, (list, tuple)) or not value:
+        raise TypeError
+    n = len(value)
+    if n % 2 == 0 or n > MAX_KERNEL:
+        raise ValueError
+    lo = -math.inf if p.min is None else p.min
+    hi = math.inf if p.max is None else p.max
+    rows = []
+    for row in value:
+        if not isinstance(row, (list, tuple)) or len(row) != n:
+            raise ValueError
+        for v in row:
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                raise ValueError
+        rows.append([float(min(max(v, lo), hi)) for v in row])
+    return rows
