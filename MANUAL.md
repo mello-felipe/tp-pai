@@ -28,7 +28,7 @@ Cada bloco (card) tem:
 - **parâmetros** (sliders, listas, caixas de seleção, campos);
 - **miniatura** da imagem, nos blocos Exibir: clique para ver em tamanho real;
 - **mensagens**: em vermelho, um erro (ex.: entrada sem imagem); em verde, uma
-  informação (ex.: limiar escolhido, MSE/PSNR, arquivo salvo).
+  informação (ex.: diferença média, arquivo salvo).
 
 ## 3. Montar um fluxo
 
@@ -67,8 +67,8 @@ canvas.
 | **Brilho e Contraste** | g = c·(f − 128) + 128 + b. **Brilho** b (−255 a 255) e **Contraste** c (0 a 3). |
 | **Complemento** | Negativo: g = 255 − f. |
 | **Convolução** | **Operação:** Convolução ou Mediana; o card mostra só os campos da operação escolhida. **Convolução** (a máscara é girada 180° e dividida pela soma dos pesos quando a soma não é 0): **Máscara** com tamanho (3×3 a 9×9), **Preencher com…** (Média, Gaussiana, Laplaciano, Sobel, Nitidez, Identidade) e pesos editáveis um a um; **Borda** Zero (padrão; escurece a beirada) ou Replicar (repete o pixel da beirada); **Saída** Limitar 0–255, Valor absoluto (bordas) ou Normalizar mín–máx. **Mediana:** **Tamanho** (3×3 a 9×9) e **Borda** (padrão Replicar, para os cantos não ficarem pretos). |
-| **Limiarização** | Segmentação: tom maior que o limiar vira branco (objeto), o resto preto. **Método:** Otsu (automático) ou Manual (**Limiar** 0–255). **Inverter** para objeto escuro. Mostra o limiar usado. |
-| **Morfologia** | **Operação:** Erosão, Dilatação, Abertura (remove pontos soltos) ou Fechamento (fecha buracos). **Elemento:** Quadrado, Cruz ou Disco. **Tamanho:** 3×3 a 9×9. Use em imagem binária (depois da Limiarização) ou em tons de cinza. |
+| **Limiarização** | Segmentação: tom maior que o **Limiar (T)** (0–255, padrão 128) vira branco; o restante, preto. Use depois da Escala de Cinza. |
+| **Erosão** | Operação morfológica: mantém branco só o ponto em que o elemento estruturante cabe inteiro no objeto, o que encolhe objetos e remove pontos pequenos. Binariza a entrada automaticamente (Otsu). **Elemento estruturante:** Cruz ou Quadrado 15x15. |
 | **Diferença** | Entradas A e B, do mesmo tamanho. Calcula \|A − B\| pixel a pixel: preto = iguais, mais claro = mais diferentes. Mostra a **diferença média**. |
 
 ## 5. Avaliar os resultados
@@ -86,7 +86,7 @@ canvas.
 | Suavizar ruído gaussiano | `ruido_gaussiano.png` → Escala de Cinza → Convolução (Gaussiana 5×5) → Exibir |
 | Realçar bordas | `xadrez.png` → Escala de Cinza → Convolução (Laplaciano, saída Valor absoluto) → Exibir |
 | Aumentar contraste | `baixo_contraste.png` → Escala de Cinza → Brilho e Contraste (contraste 3) → Exibir |
-| Segmentar e limpar | `cena_a.png` → Escala de Cinza → Limiarização (Otsu) → Morfologia (Abertura) → Exibir |
+| Segmentar e aplicar erosão | `cena_a.png` → Escala de Cinza → Limiarização (T = 128) → Erosão (Cruz) → Exibir |
 | Comparar imagens | `cena_a.png` e `cena_b.png` → Escala de Cinza (cada uma) → Diferença (A, B) → Exibir |
 
 ## 7. Problemas comuns
