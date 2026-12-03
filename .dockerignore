@@ -1,0 +1,7 @@
+# Contexto do Dockerfile.backend: só o que ele copia (requirements.txt e pse/).
+# Sem isto, o build envia .venv, frontend/node_modules e .git para o Docker.
+# O frontend usa o próprio contexto (frontend/.dockerignore).
+*
+!requirements.txt
+!pse/
+**/__pycache__
