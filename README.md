@@ -10,6 +10,16 @@ resultado de cada etapa.
 
 ## Início rápido
 
+Com Docker (Docker Compose; o primeiro build precisa de internet):
+
+```bash
+docker compose up --build      # abra http://localhost:5173; Ctrl+C e docker compose down para encerrar
+```
+
+Como usar cada bloco e exemplos com a base de imagens (`samples/`): **[MANUAL.md](MANUAL.md)**.
+
+### Sem Docker (desenvolvimento)
+
 Requisitos: [pyenv](https://github.com/pyenv/pyenv) (Python 3.12) e Node.js 20+.
 
 ```bash
@@ -26,7 +36,7 @@ Passo a passo, testes, fluxo de git e problemas comuns: **[DEVELOPMENT.md](DEVEL
 
 | Arquivo | Para quê |
 |---|---|
-| [MANUAL.md](MANUAL.md) | Manual de utilização: montar fluxos e usar cada bloco |
+| [MANUAL.md](MANUAL.md) | Manual de utilização: executar com Docker, montar fluxos e usar cada bloco |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Rodar, testar, contribuir, arquitetura, API e como estender os cards |
 | [frontend/AGENTS.md](frontend/AGENTS.md) | Regras para agentes de IA (Claude Code, Codex...) que mexem **só** no frontend |
 
@@ -45,6 +55,8 @@ pse/
     complemento.py       Complemento (negativo)
     diferenca.py         Diferença |A − B| entre duas imagens
     convolucao.py        Convolução (máscara editável, máscaras conhecidas e mediana)
+    limiarizacao.py      Limiarização (segmentação por limiar T)
+    erosion.py           Erosão (elementos Cruz e Quadrado 15×15)
   api/       backend FastAPI: rotas, validação, workspace (grafo persistente), upload
 frontend/    React + Vite + React Flow + zustand
   src/
@@ -54,7 +66,11 @@ frontend/    React + Vite + React Flow + zustand
     lib/          funções puras (com testes)
     store/        estado do fluxo (zustand)
 tests/       testes do backend: grafo, contrato dos nós, API, workspace
-main.py      ponto de entrada: sobe o backend (usado pelo executável)
+samples/     base de imagens de teste (geradas por scripts/generate_samples.py)
+img/         destino padrão do Salvar PNG
+docker-compose.yml   execução com Docker (backend: Dockerfile.backend, frontend: frontend/Dockerfile)
+main.py      ponto de entrada do backend; build.py gera com ele um executável PyInstaller
+             só do backend (a entrega usa o Docker)
 ```
 
 ## Criando um nó
@@ -82,15 +98,16 @@ def execute(inputs: dict, params: dict) -> dict:
 ```
 
 Não precisa registrar nada nem mexer no frontend: o arquivo aparece na paleta
-e o card é montado a partir do `NodeSpec`. O `build.py` inclui o nó no
-executável. Rode `pytest`: o teste de contrato valida o esqueleto de todo nó.
+e o card é montado a partir do `NodeSpec`. Rode `pytest`: o teste de contrato
+valida o esqueleto de todo nó.
 
 Imagens: cinza = `(altura, largura)`, colorida = `(altura, largura, 3)`, sempre
 `uint8`. Os nós de processamento devem usar `require_gray` (o TP trabalha em tons
 de cinza); para aceitar as duas, use `require_image`.
 
 Regra do TP: nada de métodos prontos (OpenCV, `scipy.ndimage`, `PIL.ImageFilter`...).
-Pillow só para ler/gravar PNG.
+Pillow só para ler/gravar PNG. Exceção combinada: a Erosão usa `cv2.threshold`
+(Otsu) só para binarizar a entrada; a erosão em si é implementada no nó.
 
 Tipos de parâmetro: `int`, `float` (sliders), `choice` (select, com `choices=(...)`),
 `bool`, `text`, `dir` (texto), `file_open` (envio de PNG), `file_save`,
@@ -104,7 +121,7 @@ veja [Estendendo os cards](DEVELOPMENT.md#estendendo-os-cards).
 
 ## Comportamento
 
-- O fluxo só executa por clique: **Executar** (botão flutuante) roda tudo; o **▶** no canto
+- O fluxo só executa por clique: **▶ Executar** (botão flutuante) roda tudo; o **▶** no canto
   do bloco roda só aquele bloco (se o fluxo nunca rodou, roda antes o que ele precisa).
   Mudar parâmetro, ligação ou arquivo não executa: os blocos afetados ficam laranja
   (desatualizados), mantendo o resultado antigo. Borda vermelha = erro, verde = sucesso,
@@ -115,19 +132,19 @@ veja [Estendendo os cards](DEVELOPMENT.md#estendendo-os-cards).
 - Ligações que formariam ciclo são bloqueadas no canvas e recusadas pelo backend.
 - `Exibir` e `Salvar PNG` repassam a imagem, então podem ficar no meio do fluxo.
 - `Salvar PNG` grava ao clicar em **Salvar**: `<Caminho>/<Nome>.png`. Caminho vazio =
-  `./img` na raiz do projeto (no executável, ao lado do `.exe`); caminho relativo
-  também parte da raiz. Arquivo existente é sobrescrito.
+  `./img` na raiz do projeto (no Docker, a pasta é montada no container); caminho
+  relativo também parte da raiz. Arquivo existente é sobrescrito.
 
-## Pendente (obrigatórios do TP)
+## Requisitos do TP
 
 - [x] Leitura PNG, conversão para cinza (nós separados), Exibição, Gravação
 - [x] Processamento pontual (brilho/contraste)
 - [x] Convolução com máscara parametrizável + máscaras conhecidas (média, mediana, Laplaciano)
-- [ ] Segmentação
+- [x] Segmentação (Limiarização)
 - [x] Diferença entre imagens
-- [ ] Operação morfológica (operação + elemento estruturante)
+- [x] Operação morfológica (Erosão; elementos Cruz e Quadrado 15×15)
 - [x] Complemento
 - [x] Base de imagens (`samples/`)
-- [ ] Executável com o frontend embutido
+- [x] Executável (`docker compose up --build`)
 - [x] Manual de utilização (`MANUAL.md`)
 - [ ] Vídeo de demonstração (4–5 min)
