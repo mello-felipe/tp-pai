@@ -11,7 +11,7 @@ Imagens de teste do PSE-Image (256×256, PNG). São sintéticas e reproduzíveis
 | `ruido_gaussiano.png` | Formas + ruído gaussiano (σ = 25) | Convolução: Média, Gaussiana |
 | `ruido_sal_pimenta.png` | Formas + 10% de pixels pretos/brancos | Convolução: Mediana |
 | `xadrez.png` | Tabuleiro 32×32 | Convolução: Laplaciano, Sobel |
-| `formas_binarias.png` | Formas brancas com buracos e pontos soltos | Segmentação, Morfologia (abertura e fechamento) |
+| `formas_binarias.png` | Formas brancas com buracos e pontos soltos | Limiarização, Erosão (remove os pontos soltos) |
 | `cena_a.png`, `cena_b.png` | Mesma cena; em `b` um círculo mudou de lugar e há um objeto novo | Diferença entre imagens |
 
 Fotos reais também podem ser usadas: qualquer PNG funciona no bloco Ler PNG.

@@ -24,7 +24,8 @@ com as variáveis de `:root`.
 
 ```bash
 npm ci              # instalar dependências
-npm run dev         # servidor de desenvolvimento (precisa do backend: python -m pse.api)
+npm run dev         # servidor de desenvolvimento (precisa do backend: python -m pse.api;
+                    # ou rode tudo com docker compose up na raiz)
 npm test            # vitest
 npm run typecheck   # tsc
 npm run build       # typecheck + build
