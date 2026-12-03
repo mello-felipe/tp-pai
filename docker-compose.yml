@@ -11,6 +11,7 @@ services:
     volumes:
       - ./pse:/app/pse          # hot reload do backend
       - ./samples:/app/samples
+      - ./img:/app/img          # Salvar PNG com caminho vazio grava aqui: aparece em ./img no host
 
   frontend:
     build: ./frontend
