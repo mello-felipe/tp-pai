@@ -42,7 +42,7 @@ NODE = NodeSpec(
 
 # =============================================================================
 # EXECUÇÃO
-#   Notação dos slides (Gonzalez & Woods): x = linha, y = coluna. A máscara w tem
+#   x = linha, y = coluna. A máscara w tem
 #   lado n = 2r + 1 e é indexada por (s, t) de -r a r, com w(0, 0) no centro:
 #   no array, w(s, t) fica na posição [s + r, t + r].
 # =============================================================================
@@ -53,7 +53,7 @@ def execute(inputs: dict, params: dict) -> dict:
         return {"imagem": mediana(img, TAMANHOS[params["tamanho"]], params["borda_mediana"])}
 
     # Normaliza a máscara para os pesos somarem 1 e o brilho médio não mudar:
-    # a média 3x3 é a máscara de 1's vezes 1/9 (slide 22). Soma 0 não tem o que dividir.
+    # a média 3x3 é a máscara de 1's vezes 1/9. Soma 0 não tem o que dividir.
     mascara = np.asarray(params["mascara"], dtype=np.float64)
     soma = mascara.sum()
     if abs(soma) > SOMA_ZERO:
@@ -64,9 +64,9 @@ def execute(inputs: dict, params: dict) -> dict:
 
 
 def convoluir(img: np.ndarray, mascara: np.ndarray, borda: str) -> np.ndarray:
-    """g(x, y) = Σ Σ w(s, t) · f(x − s, y − t)   (slide 16).
+    """g(x, y) = Σ Σ w(s, t) · f(x − s, y − t).
 
-    É a soma de produtos da correlação (slide 8) com a máscara girada 180° (slide 11).
+    É a soma de produtos da correlação com a máscara girada 180°.
     Em vez de percorrer pixel a pixel, percorre os pesos: para cada (s, t), soma
     peso × imagem deslocada, para todos os pixels de uma vez. É a mesma soma, em outra ordem.
     Devolve valores reais (podem ser negativos ou passar de 255)."""
@@ -84,7 +84,7 @@ def convoluir(img: np.ndarray, mascara: np.ndarray, borda: str) -> np.ndarray:
 
 
 def mediana(img: np.ndarray, n: int, borda: str) -> np.ndarray:
-    """Filtro não linear (slides 5, 28 e 29): ordena os n² valores da vizinhança n×n de
+    """Filtro não linear: ordena os n² valores da vizinhança n×n de
     cada pixel e fica com o do meio. Não há pesos: não é uma soma ponderada."""
     r = n // 2
     f = com_borda(img, r, borda)
@@ -108,8 +108,8 @@ def ordenar(valores: list[np.ndarray]) -> None:
 
 
 def com_borda(img: np.ndarray, r: int, borda: str) -> np.ndarray:
-    """Imagem com r pixels a mais em cada lado (pad, slide 8), para a máscara caber nos cantos.
-    Zero: preenche com 0, o que escurece a borda do resultado (slide 23).
+    """Imagem com r pixels a mais em cada lado, para a máscara caber nos cantos.
+    Zero: preenche com 0, o que escurece a borda do resultado.
     Replicar: repete o pixel mais próximo da beirada."""
     h, w = img.shape
     if borda == "Replicar":
