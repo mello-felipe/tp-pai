@@ -7,7 +7,7 @@ projeto e como criar nós: [README.md](README.md).
 - [Configuração (uma vez)](#configuração-uma-vez)
 - [Rodando](#rodando)
 - [Testes e verificação](#testes-e-verificação)
-- [Executável](#executável)
+- [Docker (executável)](#docker-executável)
 - [Fluxo de trabalho (git)](#fluxo-de-trabalho-git)
 - [Arquitetura](#arquitetura)
 - [Estendendo os cards](#estendendo-os-cards)
@@ -18,6 +18,7 @@ projeto e como criar nós: [README.md](README.md).
 - **Python 3.12** via [pyenv](https://github.com/pyenv/pyenv) (Windows:
   [pyenv-win](https://github.com/pyenv-win/pyenv-win)). A versão é fixada em `.python-version`.
 - **Node.js 20+** e npm.
+- **Docker** com Docker Compose, para rodar como na entrega (opcional no dia a dia).
 - git e, para PRs, o [GitHub CLI](https://cli.github.com/) (opcional).
 
 ## Configuração (uma vez)
@@ -44,6 +45,7 @@ de `frontend/` (atualiza o `package-lock.json`, que vai no commit).
 ## Rodando
 
 Dois terminais, a partir da raiz do repositório. Suba o backend primeiro.
+Com Docker, tudo sobe num comando: veja [Docker](#docker-executável).
 
 ```bash
 # terminal 1: backend (FastAPI) em http://127.0.0.1:8000
@@ -65,7 +67,7 @@ O estado do fluxo fica na memória do backend: reiniciar o backend e recarregar
 a página começa um fluxo vazio.
 
 `python main.py` faz o mesmo que `python -m pse.api` (porta 8000) e é o ponto
-de entrada do executável.
+de entrada do executável PyInstaller (`build.py`, veja abaixo).
 
 ## Testes e verificação
 
@@ -83,14 +85,36 @@ npm run build                          # typecheck (tsc) + build em frontend/dis
   matrizes pequenas calculadas à mão. O teste de contrato roda sozinho para todo nó.
 - No frontend, funções puras ficam em `src/lib/` e ganham um `*.test.ts` ao lado.
 
-## Executável
+## Docker (executável)
+
+O executável da entrega é o `docker compose`. Na raiz do repositório:
 
 ```bash
-python build.py                        # PyInstaller: dist/PSE-Image
+docker compose up --build              # build e sobe os dois containers: abra http://localhost:5173
+docker compose up -d --build           # o mesmo, em segundo plano
+docker compose logs -f backend         # logs de um serviço (backend ou frontend)
+docker compose down                    # para e remove os containers
 ```
 
-Hoje o executável empacota só o backend (`main.py`). Embutir o frontend
-(build do React servido pelo FastAPI) é uma tarefa pendente.
+| Serviço | Imagem | O que roda |
+|---|---|---|
+| `backend` | `Dockerfile.backend` (`python:3.12-slim`) | `python -m pse.api --host 0.0.0.0 --reload` na porta 8000, publicada só em `127.0.0.1`. Healthcheck em `/api/health`. |
+| `frontend` | `frontend/Dockerfile` (`node:22-slim`) | `npm run dev` na porta 5173. Sobe só depois do healthcheck do backend passar. `API_URL=http://backend:8000` faz o Vite repassar `/api/*` para o container do backend. |
+
+- **Volumes:** `./pse` e `./frontend` são montados, então mudanças no código
+  recarregam sem rebuild (`--reload` do uvicorn e HMR do Vite). `./samples` e
+  `./img` também: o Salvar PNG com caminho vazio grava em `img/` do host.
+  O `node_modules` fica na imagem (volume anônimo em `/app/node_modules`).
+- **Rebuild:** mudou `requirements.txt`, rode `docker compose up --build`.
+  Mudou `frontend/package.json`, rode `docker compose up --build -V`: o `-V`
+  recria o volume do `node_modules`; sem ele, o container continua com os pacotes antigos.
+- **Contexto do build:** o `.dockerignore` da raiz manda só `requirements.txt` e
+  `pse/` para o backend; o `frontend/.dockerignore` deixa de fora `node_modules` e `dist`.
+- **Hosts:** `PSE_EXTRA_HOSTS=backend` faz o backend aceitar o Host `backend`,
+  usado pelo Vite dentro da rede do compose.
+
+`python build.py` (PyInstaller, de `requirements-dev.txt`) gera `dist/PSE-Image`
+só com o backend (`main.py`), sem o frontend: não é o executável da entrega.
 
 ## Fluxo de trabalho (git)
 
@@ -144,7 +168,9 @@ miniaturas alteradas.
 | `GET /api/nodes/{id}/outputs/{porta}.png` | Imagem de uma porta de saída |
 | `POST /api/nodes/{id}/actions/{nome}` | Dispara um parâmetro `action` (ex.: Salvar) → estado do nó |
 
-O backend só escuta em `127.0.0.1` e só aceita os Hosts `127.0.0.1` e `localhost`.
+Por padrão, o backend só escuta em `127.0.0.1` e só aceita os Hosts `127.0.0.1` e
+`localhost`. No Docker, escuta em `0.0.0.0` (`--host`) e `PSE_EXTRA_HOSTS` (lista
+separada por vírgulas) libera o Host `backend`; a porta continua publicada só em `127.0.0.1`.
 Erros de validação voltam como HTTP 422 com `detail`.
 
 ## Estendendo os cards
@@ -208,8 +234,10 @@ ainda não envia, altere primeiro `pse/api/workspace.py` (`_state`) e depois
 
 | Sintoma | Causa e solução |
 |---|---|
-| `[Errno 98] address already in use` | Já existe um backend (porta 8000) ou Vite (porta 5173) rodando. Feche-o (`lsof -i :8000` mostra o processo) ou use outra porta: `python -m pse.api 8001`. Com outra porta, ajuste o `target` em `frontend/vite.config.ts`. |
-| Página mostra "Backend indisponível" | O backend não está rodando. Suba `python -m pse.api` e recarregue. |
+| `[Errno 98] address already in use` | Já existe um backend (porta 8000) ou Vite (porta 5173) rodando. Feche-o (`lsof -i :8000` mostra o processo) ou use outra porta: `python -m pse.api 8001`. Com outra porta, rode o frontend com `API_URL=http://127.0.0.1:8001 npm run dev`. |
+| `port is already allocated` (Docker) | Um backend ou Vite fora do Docker usa a porta 8000 ou 5173. Feche-o ou, se for outro compose, rode `docker compose down`. |
+| Página mostra "Backend indisponível" | O backend não está rodando. Suba `python -m pse.api` (no Docker, veja `docker compose logs backend`) e recarregue. |
+| Arquivos em `img/` pertencem ao root (Linux) | O container grava como root. Para mexer neles fora do Docker: `sudo chown -R $USER: img`. |
 | `ImportError: ... libcrypto.so.3: version 'OPENSSL_3.3.0' not found` | O Python do pyenv foi compilado com um OpenSSL mais novo que o do sistema. Reinstale apontando para ele: `LDFLAGS="-Wl,-rpath,$(brew --prefix openssl@3)/lib" pyenv install --force 3.12`. Paliativo: `export LD_LIBRARY_PATH=$(brew --prefix openssl@3)/lib` no terminal. |
 | `pip` reclama que o módulo `ssl` não está disponível | Mesma causa da linha acima. |
 | `python --version` não é 3.12 | O pyenv não está ativo no shell; veja [Configuração](#configuração-uma-vez). |
