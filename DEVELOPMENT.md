@@ -29,7 +29,7 @@ python --version                       # dentro da pasta do projeto: 3.12.x
 
 python -m venv .venv                   # ambiente virtual (já ignorado pelo git)
 source .venv/bin/activate              # a cada terminal (Windows: .venv\Scripts\activate)
-pip install -r requirements.txt -r requirements-dev.txt
+pip install -r requirements.txt
 
 cd frontend && npm ci                  # dependências do frontend (package-lock.json)
 ```
@@ -38,8 +38,7 @@ Se `python --version` não mostrar 3.12, o pyenv não está ativo no shell:
 adicione `eval "$(pyenv init - zsh)"` (ou `bash`) ao `~/.zshrc` / `~/.bashrc`,
 ou crie o ambiente com `pyenv exec python -m venv .venv`.
 
-Dependências novas: Python em `requirements.txt` (execução) ou
-`requirements-dev.txt` (testes/build); frontend com `npm install <pacote>` dentro
+Dependências novas: Python em `requirements.txt`; frontend com `npm install <pacote>` dentro
 de `frontend/` (atualiza o `package-lock.json`, que vai no commit).
 
 ## Rodando
@@ -66,24 +65,19 @@ fluxo e os PNGs enviados se perdem (veja abaixo).
 O estado do fluxo fica na memória do backend: reiniciar o backend e recarregar
 a página começa um fluxo vazio.
 
-`python main.py` faz o mesmo que `python -m pse.api` (porta 8000) e é o ponto
-de entrada do executável PyInstaller (`build.py`, veja abaixo).
+`python main.py` faz o mesmo que `python -m pse.api` (porta 8000).
 
-## Testes e verificação
+## Verificação
 
 Rode antes de abrir um PR:
 
 ```bash
-python -m pytest                       # backend: grafo, contrato dos nós, API, workspace
-
 cd frontend
-npm test                               # vitest
-npm run build                          # typecheck (tsc) + build em frontend/dist
+npm run typecheck                      # tsc
+npm run build                          # typecheck + build em frontend/dist
 ```
 
-- Todo nó novo em `pse/nodes/` precisa de testes em `tests/test_nodes.py` com
-  matrizes pequenas calculadas à mão. O teste de contrato roda sozinho para todo nó.
-- No frontend, funções puras ficam em `src/lib/` e ganham um `*.test.ts` ao lado.
+- No frontend, funções puras (sem React) ficam em `src/lib/`; estado do fluxo em `src/store/`.
 
 ## Docker (executável)
 
@@ -112,9 +106,6 @@ docker compose down                    # para e remove os containers
   `pse/` para o backend; o `frontend/.dockerignore` deixa de fora `node_modules` e `dist`.
 - **Hosts:** `PSE_EXTRA_HOSTS=backend` faz o backend aceitar o Host `backend`,
   usado pelo Vite dentro da rede do compose.
-
-`python build.py` (PyInstaller, de `requirements-dev.txt`) gera `dist/PSE-Image`
-só com o backend (`main.py`), sem o frontend: não é o executável da entrega.
 
 ## Fluxo de trabalho (git)
 
@@ -199,13 +190,11 @@ O card aparece sozinho, com os widgets dos tipos de parâmetro existentes.
 Exemplo: um tipo `kernel`, cujo valor é uma matriz de números.
 
 1. **`pse/core/node.py`**: documente o tipo na docstring de `Param`.
-2. **`tests/test_nodes.py`**: adicione o tipo ao conjunto `KINDS` (o teste de
-   contrato recusa tipos desconhecidos).
-3. **`pse/api/values.py`**: trate o tipo em `_coerce` (valide forma, limites e
+2. **`pse/api/values.py`**: trate o tipo em `_coerce` (valide forma, limites e
    tamanho). Sem isso, o backend responde 422 "tipo de parâmetro não suportado".
-4. **`frontend/src/types.ts`**: adicione o tipo a `ParamKind`. Se o valor não for
+3. **`frontend/src/types.ts`**: adicione o tipo a `ParamKind`. Se o valor não for
    número, texto ou booleano, amplie `ParamValue` (ex.: `number[][]`).
-5. **Widget**: um caso novo no `switch` de
+4. **Widget**: um caso novo no `switch` de
    `frontend/src/components/params/ParamField.tsx` ou, para algo maior, um
    componente próprio em `components/params/` (ex.: `KernelEditor.tsx`) ligado
    em `renderParam` de `PseNodeView.tsx`. O widget recebe o valor atual e chama

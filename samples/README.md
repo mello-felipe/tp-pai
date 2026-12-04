@@ -1,7 +1,6 @@
 # Base de imagens
 
-Imagens de teste do PSE-Image (256×256, PNG). São sintéticas e reproduzíveis:
-`python scripts/generate_samples.py` gera todas de novo, idênticas (semente fixa).
+Imagens de teste do PSE-Image (256×256, PNG). São sintéticas, geradas com NumPy a partir de uma semente fixa.
 
 | Imagem | Conteúdo | Blocos para testar |
 |---|---|---|

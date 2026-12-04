@@ -24,13 +24,13 @@ Requisitos: [pyenv](https://github.com/pyenv/pyenv) (Python 3.12) e Node.js 20+.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt -r requirements-dev.txt
+pip install -r requirements.txt
 python -m pse.api --reload                 # terminal 1: backend em 127.0.0.1:8000 (hot reload)
 
 cd frontend && npm ci && npm run dev       # terminal 2: abra http://localhost:5173
 ```
 
-Passo a passo, testes, fluxo de git e problemas comuns: **[DEVELOPMENT.md](DEVELOPMENT.md)**.
+Passo a passo, fluxo de git e problemas comuns: **[DEVELOPMENT.md](DEVELOPMENT.md)**.
 
 ## Documentação
 
@@ -38,7 +38,6 @@ Passo a passo, testes, fluxo de git e problemas comuns: **[DEVELOPMENT.md](DEVEL
 |---|---|
 | [MANUAL.md](MANUAL.md) | Manual de utilização: executar com Docker, montar fluxos e usar cada bloco |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Rodar, testar, contribuir, arquitetura, API e como estender os cards |
-| [frontend/AGENTS.md](frontend/AGENTS.md) | Regras para agentes de IA (Claude Code, Codex...) que mexem **só** no frontend |
 
 ## Estrutura
 
@@ -65,12 +64,10 @@ frontend/    React + Vite + React Flow + zustand
     hooks/        sincronização do fluxo com o backend
     lib/          funções puras (com testes)
     store/        estado do fluxo (zustand)
-tests/       testes do backend: grafo, contrato dos nós, API, workspace
-samples/     base de imagens de teste (geradas por scripts/generate_samples.py)
+samples/     base de imagens de teste (sintéticas, 256×256 PNG)
 img/         destino padrão do Salvar PNG
 docker-compose.yml   execução com Docker (backend: Dockerfile.backend, frontend: frontend/Dockerfile)
-main.py      ponto de entrada do backend; build.py gera com ele um executável PyInstaller
-             só do backend (a entrega usa o Docker)
+main.py      ponto de entrada do backend (a entrega usa o Docker)
 ```
 
 ## Criando um nó
@@ -98,8 +95,7 @@ def execute(inputs: dict, params: dict) -> dict:
 ```
 
 Não precisa registrar nada nem mexer no frontend: o arquivo aparece na paleta
-e o card é montado a partir do `NodeSpec`. Rode `pytest`: o teste de contrato
-valida o esqueleto de todo nó.
+e o card é montado a partir do `NodeSpec`.
 
 Imagens: cinza = `(altura, largura)`, colorida = `(altura, largura, 3)`, sempre
 `uint8`. Os nós de processamento devem usar `require_gray` (o TP trabalha em tons
